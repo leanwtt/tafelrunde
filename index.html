@@ -80,6 +80,7 @@ h1{margin:0;font-size:1.2rem;line-height:1.1;background:linear-gradient(90deg,#e
   <div class="chips">
    <button class="chip" id="fn">Mit Name</button>
    <button class="chip" id="fw">Mit Wikipedia</button>
+   <button class="chip on" id="fa">Autobahnen</button>
   </div>
   <p id="cnt">Lade Daten …</p>
  </div>
@@ -133,6 +134,11 @@ $('fn').onclick=e=>{onN=!onN;e.currentTarget.classList.toggle('on',onN);apply()}
 $('fw').onclick=e=>{onW=!onW;e.currentTarget.classList.toggle('on',onW);apply()};
 $('tg').onclick=()=>{const p=$('panel');p.classList.toggle('min');$('tg').textContent=p.classList.contains('min')?'▸':'▾'};
 map.on('locationerror',()=>{$('cnt').textContent='Standort nicht verfügbar (Zugriff erlauben?).'});
+map.createPane('hw').style.zIndex=410;
+const hw=L.geoJSON(null,{pane:'hw',renderer:L.canvas({pane:'hw'}),style:{color:'#f0abfc',weight:3,opacity:.85},
+  onEachFeature:(f,l)=>{if(f.properties&&f.properties.ref)l.bindTooltip(esc(f.properties.ref),{sticky:true})}});
+$('fa').onclick=e=>{const on=!map.hasLayer(hw);on?hw.addTo(map):map.removeLayer(hw);e.currentTarget.classList.toggle('on',on)};
+fetch('data/autobahn.json').then(r=>r.json()).then(j=>{hw.addData(j);hw.addTo(map)}).catch(()=>{$('fa').style.display='none'});
 fetch('data/tafeln.json').then(r=>r.json()).then(a=>{
   all=a.map(e=>({e,hay:[e.n,e.d,e.w].filter(Boolean).join(' ').toLowerCase(),m:L.marker([e.y,e.x],{icon}).bindPopup(popup(e),{maxWidth:280})}));
   apply();
