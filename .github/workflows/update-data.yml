@@ -8,31 +8,20 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Daten von Overpass holen (in Kacheln)
+      - name: Osmium installieren
+        run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - name: Deutschland-Extrakt laden und filtern
         run: |
-          UA="tafelrunde/1.0 (https://github.com/${{ github.repository }})"
-          EPS="https://overpass-api.de/api/interpreter https://overpass.kumi.systems/api/interpreter https://overpass.private.coffee/api/interpreter"
-          LATS=(47.2 48.2 49.2 50.2 51.2 52.2 53.2 54.2 55.2)
-          LONS=(5.8 8.9 12.0 15.1)
-          mkdir -p tiles data
-          for i in 0 1 2 3 4 5 6 7; do
-            for j in 0 1 2; do
-              Q="[out:json][timeout:60];node[\"traffic_sign\"=\"DE:386.3\"](${LATS[$i]},${LONS[$j]},${LATS[$((i+1))]},${LONS[$((j+1))]});out body;"
-              F="tiles/$i-$j.json"; ok=0
-              for u in $EPS; do
-                code=$(curl -sS -m 90 -A "$UA" --data-urlencode "data=$Q" -o "$F" -w '%{http_code}' "$u" || echo 000)
-                echo "Kachel $i-$j $u -> HTTP $code"
-                if [ "$code" = 200 ] && jq -e '.elements' "$F" >/dev/null 2>&1; then ok=1; break; fi
-                sleep 5
-              done
-              if [ "$ok" != 1 ]; then echo "Kachel $i-$j fehlgeschlagen:"; head -c 400 "$F"; exit 1; fi
-              sleep 2
-            done
-          done
-          jq -s -c '[.[].elements[]]|unique_by(.id)|map({i:.id,y:.lat,x:.lon,n:(.tags.name // .tags["board:title"] // null),w:(.tags["subject:wikipedia"] // .tags.wikipedia // null),d:(.tags.description // null)})' tiles/*.json > data/tafeln.json
-          echo "Tafeln: $(jq length data/tafeln.json)"
+          curl -fL --retry 3 -A "tafelrunde/1.0 (https://github.com/${{ github.repository }})" -o germany.osm.pbf https://download.geofabrik.de/europe/germany-latest.osm.pbf
+          osmium tags-filter germany.osm.pbf n/traffic_sign=DE:386.3 -o tafeln.osm.pbf --overwrite
+          osmium export tafeln.osm.pbf -f geojson -u type_id -o tafeln.geojson --overwrite
+          mkdir -p data
+          jq -c '[.features[]|{i:((.id//0)|tostring|ltrimstr("n")|tonumber),y:.geometry.coordinates[1],x:.geometry.coordinates[0],n:(.properties.name // .properties["board:title"] // null),w:(.properties["subject:wikipedia"] // .properties.wikipedia // null),d:(.properties.description // null)}]' tafeln.geojson > data/tafeln.json
+          N=$(jq length data/tafeln.json); echo "Tafeln: $N"
+          [ "$N" -gt 0 ]
       - name: Committen
         run: |
           git config user.name "github-actions"
