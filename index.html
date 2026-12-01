@@ -23,29 +23,31 @@ h1{margin:0;font-size:1.3rem;background:linear-gradient(90deg,#c4b5fd,#8b5cf6,#d
 .pin{width:18px;height:18px;border-radius:50% 50% 50% 0;background:linear-gradient(135deg,#a78bfa,#7c3aed);transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 0 10px #8b5cf6}
 .marker-cluster div{background:var(--p);color:#fff;font-weight:700}
 .marker-cluster{background:rgba(139,92,246,.4)}
+.f{position:absolute;z-index:1000;left:12px;bottom:12px;font-size:.8rem;padding:4px 10px;border-radius:10px;background:rgba(30,16,51,.8)}.f a{color:#c4b5fd;margin:0 4px}
 </style>
 </head>
 <body>
-<header><h1>🟣 Tafelrunde</h1><p id="s">Zoome näher heran, um Infotafeln zu laden.</p></header>
+<header><h1>🟣 Tafelrunde</h1><p id="s">Zoome etwas näher heran, um Infotafeln zu laden.</p></header>
 <div id="map"></div>
+<div class="f"><a href="impressum.html">Impressum</a>·<a href="datenschutz.html">Datenschutz</a></div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
-const map=L.map("map",{zoomControl:false}).setView([53.5,10.3],13);
+const map=L.map("map",{zoomControl:false}).setView([53.5,10.3],10);
 L.control.zoom({position:"bottomright"}).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
-attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> '}).addTo(map);
+attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
 const cl=L.markerClusterGroup({showCoverageOnHover:false}).addTo(map);
 const icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[18,18],iconAnchor:[9,18],popupAnchor:[0,-18]});
 const EP=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 const seen=new Set(),st=document.getElementById('s');let t;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function load(){
-  if(map.getZoom()<12){st.textContent='Zoome näher heran, um Infotafeln zu laden.';return}
+  if(map.getZoom()<9){st.textContent='Zoome etwas näher heran, um Infotafeln zu laden.';return}
   const b=map.getBounds(),bb=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].join(',');
   st.textContent='Lade …';
   try{
-    const q=encodeURIComponent(`[out:json][timeout:25];node["tourism"="information"]["information"="board"](${bb});out body 3000;`);
+    const q=encodeURIComponent(`[out:json][timeout:25];node["traffic_sign"~"DE:386.3"](${bb});out body 3000;`);
     let d,err='';
     for(const u of EP){
       try{const r=await fetch(u+'?data='+q);if(!r.ok){err=u.split('/')[2]+': HTTP '+r.status;continue}
@@ -55,9 +57,9 @@ async function load(){
     if(!d)throw new Error(err);
     d.elements.forEach(e=>{
       if(seen.has(e.id))return;seen.add(e.id);
-      const g=e.tags||{},n=g.name||g.title||'Infotafel';
+      const g=e.tags||{},n=g.name||g['board:title']||'Touristische Unterrichtungstafel',w=g['subject:wikipedia']||g.wikipedia;
       cl.addLayer(L.marker([e.lat,e.lon],{icon}).bindPopup(
-        `<b>${esc(n)}</b><br>${g.description?esc(g.description)+'<br>':''}<a href="https://www.openstreetmap.org/node/${e.id}" target="_blank" rel="noopener">In OpenStreetMap ansehen</a>`));
+        `<b>${esc(n)}</b><br>${g.description?esc(g.description)+'<br>':''}${w&&w.includes(':')?`<a href="https://${esc(w.split(':')[0])}.wikipedia.org/wiki/${encodeURIComponent(w.split(':').slice(1).join(':'))}" target="_blank" rel="noopener">Wikipedia</a><br>`:''}<a href="https://www.openstreetmap.org/node/${e.id}" target="_blank" rel="noopener">In OpenStreetMap ansehen</a>`));
     });
     st.textContent=`${seen.size} Tafeln geladen`;
   }catch(x){st.textContent='Fehler: '+x.message}
