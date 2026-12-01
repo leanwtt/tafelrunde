@@ -15,23 +15,21 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y osmium-tool
       - name: Deutschland-Extrakt laden und filtern
         run: |
-          curl -fL --retry 3 -A "tafelrunde/1.0 (https://github.com/${{ github.repository }})" -o germany.osm.pbf https://download.geofabrik.de/europe/germany-latest.osm.pbf
+          ok=0
+          for u in https://download.geofabrik.de/europe/germany-latest.osm.pbf https://ftp5.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/germany-latest.osm.pbf; do
+            if curl -fL --retry 5 --retry-delay 30 --retry-connrefused --retry-all-errors -A "tafelrunde/1.0 (https://github.com/${{ github.repository }})" -o germany.osm.pbf "$u"; then ok=1; break; fi
+            echo "Download von $u fehlgeschlagen"
+          done
+          [ "$ok" = 1 ]
           osmium tags-filter germany.osm.pbf n/traffic_sign=DE:386.3 -o tafeln.osm.pbf --overwrite
           osmium export tafeln.osm.pbf -f geojson -u type_id -o tafeln.geojson --overwrite
           mkdir -p data
           jq -c '[.features[]|{i:((.id//0)|tostring|ltrimstr("n")|tonumber),y:.geometry.coordinates[1],x:.geometry.coordinates[0],n:(.properties.name // .properties["board:title"] // null),w:(.properties["subject:wikipedia"] // .properties.wikipedia // null),d:(.properties.description // null)}]' tafeln.geojson > data/tafeln.json
           N=$(jq length data/tafeln.json); echo "Tafeln: $N"
           [ "$N" -gt 0 ]
-      - name: Autobahnen filtern und vereinfachen
-        continue-on-error: true
-        run: |
-          osmium tags-filter germany.osm.pbf w/highway=motorway -o autobahn.osm.pbf --overwrite
-          osmium export autobahn.osm.pbf -f geojson -o autobahn.geojson --overwrite
-          npx -y mapshaper autobahn.geojson -filter '!!this.properties.ref' -dissolve ref -simplify 8% visvalingam keep-shapes -o data/autobahn.json format=geojson precision=0.0001 force
-          ls -l data/autobahn.json
       - name: Committen
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add data
+          git add data/tafeln.json
           git diff --cached --quiet || (git commit -m "Daten aktualisiert" && git push)
