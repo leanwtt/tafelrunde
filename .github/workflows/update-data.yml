@@ -27,7 +27,7 @@ jobs:
         run: |
           osmium tags-filter germany.osm.pbf w/highway=motorway -o autobahn.osm.pbf --overwrite
           osmium export autobahn.osm.pbf -f geojson -o autobahn.geojson --overwrite
-          npx -y mapshaper autobahn.geojson -filter 'this.properties.ref' -dissolve ref -simplify 8% visvalingam keep-shapes -o data/autobahn.json format=geojson precision=0.0001 force
+          npx -y mapshaper autobahn.geojson -filter '!!this.properties.ref' -dissolve ref -simplify 8% visvalingam keep-shapes -o data/autobahn.json format=geojson precision=0.0001 force
           ls -l data/autobahn.json
       - name: Committen
         run: |
