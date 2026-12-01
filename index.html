@@ -31,7 +31,7 @@ h1{margin:0;font-size:1.3rem;background:linear-gradient(90deg,#c4b5fd,#8b5cf6,#d
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
-const map=L.map("map",{zoomControl:false}).setView([53.5,10.3],11);
+const map=L.map("map",{zoomControl:false}).setView([53.5,10.3],13);
 L.control.zoom({position:"bottomright"}).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
 attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> '}).addTo(map);
@@ -41,15 +41,18 @@ const EP=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.
 const seen=new Set(),st=document.getElementById('s');let t;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function load(){
-  if(map.getZoom()<11){st.textContent='Zoome näher heran, um Infotafeln zu laden.';return}
+  if(map.getZoom()<12){st.textContent='Zoome näher heran, um Infotafeln zu laden.';return}
   const b=map.getBounds(),bb=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].join(',');
   st.textContent='Lade …';
   try{
     const q=encodeURIComponent(`[out:json][timeout:25];node["tourism"="information"]["information"="board"](${bb});out body 3000;`);
-    let r;
-    for(const u of EP){try{r=await fetch(u+'?data='+q);if(r.ok)break}catch(_){}r=null}
-    if(!r)throw 0;
-    const d=await r.json();
+    let d,err='';
+    for(const u of EP){
+      try{const r=await fetch(u+'?data='+q);if(!r.ok){err=u.split('/')[2]+': HTTP '+r.status;continue}
+        const j=await r.json();if(j.elements){d=j;break}err=u.split('/')[2]+': '+(j.remark||'keine Daten')}
+      catch(x){err=u.split('/')[2]+': '+x.message}
+    }
+    if(!d)throw new Error(err);
     d.elements.forEach(e=>{
       if(seen.has(e.id))return;seen.add(e.id);
       const g=e.tags||{},n=g.name||g.title||'Infotafel';
@@ -57,7 +60,7 @@ async function load(){
         `<b>${esc(n)}</b><br>${g.description?esc(g.description)+'<br>':''}<a href="https://www.openstreetmap.org/node/${e.id}" target="_blank" rel="noopener">In OpenStreetMap ansehen</a>`));
     });
     st.textContent=`${seen.size} Tafeln geladen`;
-  }catch(x){st.textContent='Fehler beim Laden – bitte erneut verschieben.'}
+  }catch(x){st.textContent='Fehler: '+x.message}
 }
 map.on('moveend',()=>{clearTimeout(t);t=setTimeout(load,500)});
 load();
