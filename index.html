@@ -39,33 +39,17 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
 attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
 const cl=L.markerClusterGroup({showCoverageOnHover:false}).addTo(map);
 const icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[18,18],iconAnchor:[9,18],popupAnchor:[0,-18]});
-const EP=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
-const seen=new Set(),st=document.getElementById('s');let t;
+const st=document.getElementById('s');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-async function load(){
-  if(map.getZoom()<10){st.textContent='Zoome etwas näher heran, um Infotafeln zu laden.';return}
-  const b=map.getBounds(),bb=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].join(',');
-  st.textContent='Lade …';
-  try{
-    const q=encodeURIComponent(`[out:json][timeout:20];node["traffic_sign"="DE:386.3"](${bb});out body 3000;`);
-    let d,err='';
-    for(const u of EP){
-      try{st.textContent='Lade … ('+u.split('/')[2]+')';const c=new AbortController(),to=setTimeout(()=>c.abort(),15000);const r=await fetch(u+'?data='+q,{signal:c.signal}).finally(()=>clearTimeout(to));if(!r.ok){err=u.split('/')[2]+': HTTP '+r.status;continue}
-        const j=await r.json();if(j.elements){d=j;break}err=u.split('/')[2]+': '+(j.remark||'keine Daten')}
-      catch(x){err=u.split('/')[2]+': '+x.message}
-    }
-    if(!d)throw new Error(err);
-    d.elements.forEach(e=>{
-      if(seen.has(e.id))return;seen.add(e.id);
-      const g=e.tags||{},n=g.name||g['board:title']||'Touristische Unterrichtungstafel',w=g['subject:wikipedia']||g.wikipedia;
-      cl.addLayer(L.marker([e.lat,e.lon],{icon}).bindPopup(
-        `<b>${esc(n)}</b><br>${g.description?esc(g.description)+'<br>':''}${w&&w.includes(':')?`<a href="https://${esc(w.split(':')[0])}.wikipedia.org/wiki/${encodeURIComponent(w.split(':').slice(1).join(':'))}" target="_blank" rel="noopener">Wikipedia</a><br>`:''}<a href="https://www.openstreetmap.org/node/${e.id}" target="_blank" rel="noopener">In OpenStreetMap ansehen</a>`));
-    });
-    st.textContent=`${seen.size} Tafeln geladen`;
-  }catch(x){st.textContent='Fehler: '+x.message}
-}
-map.on('moveend',()=>{clearTimeout(t);t=setTimeout(load,500)});
-load();
+fetch('data/tafeln.json').then(r=>r.json()).then(a=>{
+  a.forEach(e=>{
+    const w=e.w;
+    cl.addLayer(L.marker([e.y,e.x],{icon}).bindPopup(
+      `<b>${esc(e.n||'Touristische Unterrichtungstafel')}</b><br>${e.d?esc(e.d)+'<br>':''}${w&&w.includes(':')?`<a href="https://${esc(w.split(':')[0])}.wikipedia.org/wiki/${encodeURIComponent(w.split(':').slice(1).join(':'))}" target="_blank" rel="noopener">Wikipedia</a><br>`:''}<a href="https://www.openstreetmap.org/node/${e.i}" target="_blank" rel="noopener">In OpenStreetMap ansehen</a>`));
+  });
+  st.textContent=a.length?`${a.length} Tafeln in Deutschland`:'Noch keine Daten – bitte GitHub-Action „Update Tafeln-Daten“ starten.';
+  if(a.length)map.fitBounds(cl.getBounds(),{padding:[40,40]});
+}).catch(()=>{st.textContent='Daten konnten nicht geladen werden.'});
 </script>
 </body>
 </html>
