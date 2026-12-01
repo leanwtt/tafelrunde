@@ -43,7 +43,7 @@ async function load(){
   const b=map.getBounds(),bb=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].join(',');
   st.textContent='Lade …';
   try{
-    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body:'data='+encodeURIComponent(`[out:json][timeout:25];node["tourism"="information"]["information"="board"](${bb});out body 3000;`)});
     const d=await r.json();
     d.elements.forEach(e=>{
