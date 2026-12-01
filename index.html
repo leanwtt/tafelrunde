@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tafelrunde – Karte der Infotafeln</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<style>
+:root{--p:#8b5cf6;--d:#1e1033;--l:#ede9fe}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:var(--d);color:var(--l)}
+header{position:absolute;z-index:1000;top:12px;left:12px;right:12px;max-width:420px;padding:12px 16px;border-radius:16px;
+background:rgba(30,16,51,.8);backdrop-filter:blur(10px);border:1px solid rgba(139,92,246,.5);box-shadow:0 8px 30px rgba(139,92,246,.35)}
+h1{margin:0;font-size:1.3rem;background:linear-gradient(90deg,#c4b5fd,#8b5cf6,#d946ef);-webkit-background-clip:text;color:transparent}
+#s{margin:4px 0 0;font-size:.85rem;opacity:.8}
+#map{height:100%}
+.leaflet-popup-content-wrapper{background:var(--d);color:var(--l);border:1px solid var(--p);border-radius:14px}
+.leaflet-popup-tip{background:var(--d)}
+.leaflet-popup-content a{color:#c4b5fd}
+.pin{width:18px;height:18px;border-radius:50% 50% 50% 0;background:linear-gradient(135deg,#a78bfa,#7c3aed);transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 0 10px #8b5cf6}
+.marker-cluster div{background:var(--p);color:#fff;font-weight:700}
+.marker-cluster{background:rgba(139,92,246,.4)}
+</style>
+</head>
+<body>
+<header><h1>🟣 Tafelrunde</h1><p id="s">Zoome näher heran, um Infotafeln zu laden.</p></header>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+const map=L.map('map').setView([53.5,10.3],11);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,
+attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © CARTO'}).addTo(map);
+const cl=L.markerClusterGroup({showCoverageOnHover:false}).addTo(map);
+const icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[18,18],iconAnchor:[9,18],popupAnchor:[0,-18]});
+const seen=new Set(),st=document.getElementById('s');let t;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function load(){
+  if(map.getZoom()<11){st.textContent='Zoome näher heran, um Infotafeln zu laden.';return}
+  const b=map.getBounds(),bb=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].join(',');
+  st.textContent='Lade …';
+  try{
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',
+      body:'data='+encodeURIComponent(`[out:json][timeout:25];node["tourism"="information"]["information"="board"](${bb});out body 3000;`)});
+    const d=await r.json();
+    d.elements.forEach(e=>{
+      if(seen.has(e.id))return;seen.add(e.id);
+      const g=e.tags||{},n=g.name||g.title||'Infotafel';
+      cl.addLayer(L.marker([e.lat,e.lon],{icon}).bindPopup(
+        `<b>${esc(n)}</b><br>${g.description?esc(g.description)+'<br>':''}<a href="https://www.openstreetmap.org/node/${e.id}" target="_blank" rel="noopener">In OpenStreetMap ansehen</a>`));
+    });
+    st.textContent=`${seen.size} Tafeln geladen`;
+  }catch(x){st.textContent='Fehler beim Laden – bitte erneut verschieben.'}
+}
+map.on('moveend',()=>{clearTimeout(t);t=setTimeout(load,500)});
+load();
+</script>
+</body>
+</html>
