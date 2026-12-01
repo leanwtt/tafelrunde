@@ -85,7 +85,7 @@ h1{margin:0;font-size:1.2rem;line-height:1.1;background:linear-gradient(90deg,#e
  </div>
 </div>
 <div id="map"></div>
-<div class="f"><a href="impressum.html">Impressum</a>·<a href="datenschutz.html">Datenschutz</a></div>
+<div class="f"><a href="/">Start</a>·<a href="/beitraege/">Beiträge</a>·<a href="/impressum.html">Impressum</a>·<a href="/datenschutz.html">Datenschutz</a></div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
@@ -102,12 +102,12 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
 const cl=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:50}).addTo(map);
 const icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[20,20],iconAnchor:[10,20],popupAnchor:[0,-20]});
-let all=[],onN=false,onW=false;
+let all=[],onN=false,onW=false,posts={};
 const wikiUrl=w=>w&&w.includes(':')?`https://${w.split(':')[0]}.wikipedia.org/wiki/${encodeURIComponent(w.split(':').slice(1).join(':'))}`:null;
 function popup(e){
   const wu=wikiUrl(e.w);
   return `<div class="pt">${esc(e.n||'Touristische Unterrichtungstafel')}</div>${e.d?`<div class="pd">${esc(e.d)}</div>`:''}
-  <div class="pl">${wu?`<a href="${esc(wu)}" target="_blank" rel="noopener">Wikipedia</a>`:''}<a href="https://www.openstreetmap.org/node/${e.i}" target="_blank" rel="noopener">OpenStreetMap</a></div>`;
+  <div class="pl">${posts[e.i]?`<a href="/beitraege/${esc(posts[e.i])}/">Beitrag lesen</a>`:''}${wu?`<a href="${esc(wu)}" target="_blank" rel="noopener">Wikipedia</a>`:''}<a href="https://www.openstreetmap.org/node/${e.i}" target="_blank" rel="noopener">OpenStreetMap</a></div>`;
 }
 function go(o){
   $('res').style.display='none';
@@ -133,10 +133,16 @@ $('fn').onclick=e=>{onN=!onN;e.currentTarget.classList.toggle('on',onN);apply()}
 $('fw').onclick=e=>{onW=!onW;e.currentTarget.classList.toggle('on',onW);apply()};
 $('tg').onclick=()=>{const p=$('panel');p.classList.toggle('min');$('tg').textContent=p.classList.contains('min')?'▸':'▾'};
 map.on('locationerror',()=>{$('cnt').textContent='Standort nicht verfügbar (Zugriff erlauben?).'});
-fetch('data/tafeln.json').then(r=>r.json()).then(a=>{
+Promise.all([
+  fetch('/data/tafeln.json').then(r=>r.json()),
+  fetch('/data/beitraege.json').then(r=>r.json()).catch(()=>({}))
+]).then(([a,p])=>{
+  posts=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
   all=a.map(e=>({e,hay:[e.n,e.d,e.w].filter(Boolean).join(' ').toLowerCase(),m:L.marker([e.y,e.x],{icon}).bindPopup(popup(e),{maxWidth:280})}));
   apply();
-  if(all.length)map.fitBounds(L.latLngBounds(all.map(o=>[o.e.y,o.e.x])),{padding:[40,40]});
+  const tid=new URLSearchParams(location.search).get('tafel'),o=tid&&all.find(o=>String(o.e.i)===tid);
+  if(o)setTimeout(()=>go(o),200);
+  else if(all.length)map.fitBounds(L.latLngBounds(all.map(o=>[o.e.y,o.e.x])),{padding:[40,40]});
 }).catch(()=>{$('cnt').textContent='Daten konnten nicht geladen werden.'});
 </script>
 </body>
