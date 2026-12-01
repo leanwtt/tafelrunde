@@ -33,7 +33,7 @@ h1{margin:0;font-size:1.3rem;background:linear-gradient(90deg,#c4b5fd,#8b5cf6,#d
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
-const map=L.map("map",{zoomControl:false}).setView([53.5,10.3],10);
+const map=L.map("map",{zoomControl:false}).setView([53.5,10.3],11);
 L.control.zoom({position:"bottomright"}).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
 attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
@@ -43,14 +43,14 @@ const EP=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.
 const seen=new Set(),st=document.getElementById('s');let t;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function load(){
-  if(map.getZoom()<9){st.textContent='Zoome etwas näher heran, um Infotafeln zu laden.';return}
+  if(map.getZoom()<10){st.textContent='Zoome etwas näher heran, um Infotafeln zu laden.';return}
   const b=map.getBounds(),bb=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].join(',');
   st.textContent='Lade …';
   try{
-    const q=encodeURIComponent(`[out:json][timeout:25];node["traffic_sign"~"DE:386.3"](${bb});out body 3000;`);
+    const q=encodeURIComponent(`[out:json][timeout:20];node["traffic_sign"="DE:386.3"](${bb});out body 3000;`);
     let d,err='';
     for(const u of EP){
-      try{const r=await fetch(u+'?data='+q);if(!r.ok){err=u.split('/')[2]+': HTTP '+r.status;continue}
+      try{st.textContent='Lade … ('+u.split('/')[2]+')';const c=new AbortController(),to=setTimeout(()=>c.abort(),15000);const r=await fetch(u+'?data='+q,{signal:c.signal}).finally(()=>clearTimeout(to));if(!r.ok){err=u.split('/')[2]+': HTTP '+r.status;continue}
         const j=await r.json();if(j.elements){d=j;break}err=u.split('/')[2]+': '+(j.remark||'keine Daten')}
       catch(x){err=u.split('/')[2]+': '+x.message}
     }
