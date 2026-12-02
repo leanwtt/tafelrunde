@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",sa
  background:rgba(30,16,51,.86);backdrop-filter:blur(14px);border:1px solid rgba(167,139,250,.35);box-shadow:0 10px 40px rgba(139,92,246,.35)}
 .top{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--p),var(--p2));display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgba(139,92,246,.6)}
-h1{margin:0;font-size:1.2rem;line-height:1.1;background:linear-gradient(90deg,#e9d5ff,#a78bfa,#d946ef);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{margin:0;font-size:1.2rem;line-height:1.4;padding-bottom:.05em;background:linear-gradient(90deg,#e9d5ff,#a78bfa,#d946ef);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{margin:2px 0 0;font-size:.72rem;color:var(--m)}
 .tg{margin-left:auto;background:none;border:0;color:var(--m);font-size:1.1rem;cursor:pointer;padding:6px;border-radius:8px}
 .tg:hover{background:rgba(139,92,246,.2);color:#fff}
@@ -80,6 +80,7 @@ h1{margin:0;font-size:1.2rem;line-height:1.1;background:linear-gradient(90deg,#e
   <div class="chips">
    <button class="chip" id="fn">Mit Name</button>
    <button class="chip" id="fw">Mit Wikipedia</button>
+   <button class="chip" id="fb" style="display:none">Mit Beitrag</button>
   </div>
   <p id="cnt">Lade Daten …</p>
  </div>
@@ -102,7 +103,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
 const cl=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:50}).addTo(map);
 const icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[20,20],iconAnchor:[10,20],popupAnchor:[0,-20]});
-let all=[],onN=false,onW=false,posts={};
+let all=[],onN=false,onW=false,onB=false,posts={};
 const wikiUrl=w=>w&&w.includes(':')?`https://${w.split(':')[0]}.wikipedia.org/wiki/${encodeURIComponent(w.split(':').slice(1).join(':'))}`:null;
 function popup(e){
   const wu=wikiUrl(e.w);
@@ -116,7 +117,7 @@ function go(o){
 function apply(){
   const t=$('q').value.trim().toLowerCase();
   $('x').style.display=t?'block':'none';
-  const list=all.filter(o=>(!onN||o.e.n)&&(!onW||o.e.w)&&(!t||o.hay.includes(t)));
+  const list=all.filter(o=>(!onN||o.e.n)&&(!onW||o.e.w)&&(!onB||posts[o.e.i])&&(!t||o.hay.includes(t)));
   cl.clearLayers();cl.addLayers(list.map(o=>o.m));
   $('cnt').textContent=all.length?`${list.length.toLocaleString('de')} von ${all.length.toLocaleString('de')} Tafeln`:'Noch keine Daten – bitte GitHub-Action „Update Tafeln-Daten“ starten.';
   const r=$('res');
@@ -130,6 +131,7 @@ $('q').addEventListener('input',apply);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const l=$('res')._l;if(l&&l.length){map.fitBounds(L.latLngBounds(l.map(o=>[o.e.y,o.e.x])),{padding:[60,60],maxZoom:14});$('res').style.display='none'}}});
 $('x').onclick=()=>{$('q').value='';apply();$('q').focus()};
 $('fn').onclick=e=>{onN=!onN;e.currentTarget.classList.toggle('on',onN);apply()};
+$('fb').onclick=e=>{onB=!onB;e.currentTarget.classList.toggle('on',onB);apply()};
 $('fw').onclick=e=>{onW=!onW;e.currentTarget.classList.toggle('on',onW);apply()};
 $('tg').onclick=()=>{const p=$('panel');p.classList.toggle('min');$('tg').textContent=p.classList.contains('min')?'▸':'▾'};
 map.on('locationerror',()=>{$('cnt').textContent='Standort nicht verfügbar (Zugriff erlauben?).'});
@@ -138,6 +140,7 @@ Promise.all([
   fetch('/data/beitraege.json').then(r=>r.json()).catch(()=>({}))
 ]).then(([a,p])=>{
   posts=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
+  if(Object.keys(posts).length)$('fb').style.display='';
   all=a.map(e=>({e,hay:[e.n,e.d,e.w].filter(Boolean).join(' ').toLowerCase(),m:L.marker([e.y,e.x],{icon}).bindPopup(popup(e),{maxWidth:280})}));
   apply();
   const tid=new URLSearchParams(location.search).get('tafel'),o=tid&&all.find(o=>String(o.e.i)===tid);
