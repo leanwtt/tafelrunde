@@ -53,7 +53,7 @@ a{color:#c4b5fd}
 .nav nav a:hover,.nav nav a.on{color:#fff}
 main{flex:1;width:100%;max-width:1000px;margin:0 auto;padding:32px 16px 48px}
 .hero{padding:48px 0 32px;text-align:center}
-.hero h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.1;margin:0 0 14px;background:linear-gradient(90deg,#e9d5ff,#a78bfa,#e879f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.15;padding-bottom:.08em;margin:0 0 14px;background:linear-gradient(90deg,#e9d5ff,#a78bfa,#e879f9);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{max-width:640px;margin:0 auto 24px;color:var(--m);font-size:1.1rem}
 .btn{display:inline-block;margin:4px;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--p),var(--p2));box-shadow:0 8px 24px rgba(139,92,246,.4)}
 .btn.alt{background:transparent;border:1px solid rgba(167,139,250,.5);box-shadow:none}
@@ -128,7 +128,7 @@ for (const dir of dirs) {
 posts.sort((a, b) => b.ts - a.ts);
 const osmMap = {};
 for (const p of posts) {
-  const m = p.meta, osm = /^\d+$/.test(m.osm || '') ? m.osm : null, wu = wikiUrl(m.wikipedia);
+  const m = p.meta, osm = /^\d+$/.test(m.osm || '') ? m.osm : ((p.slug.match(/^(\d{5,})-/) || [])[1] || null), wu = wikiUrl(m.wikipedia);
   if (osm) osmMap[osm] = p.slug;
   const img = m.image ? `<figure><img src="${esc(safeUrl(m.image))}" alt="${esc(m.image_alt || m.title)}">${m.image_credit ? `<figcaption>${esc(m.image_credit)}</figcaption>` : ''}</figure>` : '';
   const info = (osm || wu) ? `<div class="info"><strong>Zu dieser Tafel</strong><p>${osm ? `<a class="btn" href="/karte/?tafel=${osm}">Auf der Karte zeigen</a>` : ''}${osm ? `<a class="btn alt" href="https://www.openstreetmap.org/node/${osm}" target="_blank" rel="noopener">OpenStreetMap</a>` : ''}${wu ? `<a class="btn alt" href="${esc(wu)}" target="_blank" rel="noopener">Wikipedia</a>` : ''}</p></div>` : '';
