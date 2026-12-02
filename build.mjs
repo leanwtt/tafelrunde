@@ -45,7 +45,7 @@ const wikiUrl = w => w && w.includes(':') ? `https://${w.split(':')[0]}.wikipedi
 const CSS = `:root{--p:#8b5cf6;--p2:#d946ef;--d:#1e1033;--d2:#2a1748;--l:#ede9fe;--m:#a89bc7}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--d);color:var(--l);font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:flex;flex-direction:column}
-body::before{content:"";position:fixed;inset:0;z-index:0;background:url(/map-bg.svg) center/cover no-repeat;pointer-events:none}
+body::before{content:"";position:fixed;inset:0;z-index:0;background:url(/map-bg.svg) center/cover no-repeat;opacity:.38;pointer-events:none}
 main,footer{position:relative;z-index:1}
 a{color:#c4b5fd}
 .nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:12px max(16px,calc((100% - 1000px)/2));background:rgba(30,16,51,.85);backdrop-filter:blur(12px);border-bottom:1px solid rgba(167,139,250,.2)}
@@ -56,7 +56,7 @@ a{color:#c4b5fd}
 .nav nav a:hover,.nav nav a.on{color:#fff}
 main{flex:1;width:100%;max-width:1000px;margin:0 auto;padding:32px 16px 48px}
 .hero{position:relative;padding:48px 0 32px;text-align:center}
-.hero::before{content:"";position:absolute;inset:-10px -8%;z-index:-1;background:radial-gradient(closest-side,rgba(30,16,51,.9) 50%,rgba(30,16,51,0))}
+.hero::before{content:"";position:absolute;inset:-10px -8%;z-index:-1;background:radial-gradient(closest-side,rgba(30,16,51,.92) 55%,rgba(30,16,51,0))}
 .hero h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.15;padding-bottom:.08em;margin:0 0 14px;background:linear-gradient(90deg,#e9d5ff,#a78bfa,#e879f9);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{max-width:640px;margin:0 auto 24px;color:var(--m);font-size:1.1rem}
 .btn{display:inline-block;margin:4px;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--p),var(--p2));box-shadow:0 8px 24px rgba(139,92,246,.4)}
