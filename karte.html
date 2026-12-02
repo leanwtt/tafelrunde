@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Tafelrunde: Interaktive Karte der braunen touristischen Unterrichtungstafeln an deutschen Autobahnen. Mit Suche, Filter und Links zu Wikipedia.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tafelrunde – Karte der touristischen Unterrichtungstafeln">
+<meta property="og:description" content="Entdecke die braunen Tafeln an deutschen Autobahnen auf einer interaktiven Karte, mit Suche und Filter.">
+<meta property="og:locale" content="de_DE">
+<meta name="theme-color" content="#1e1033">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Tafelrunde – Karte der touristischen Unterrichtungstafeln</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+:root{--p:#8b5cf6;--p2:#d946ef;--d:#1e1033;--d2:#2a1748;--l:#ede9fe;--m:#a89bc7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--d);color:var(--l)}
+#map{height:100%}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(235deg) saturate(.7) brightness(.95) contrast(.9)}
+.panel{position:absolute;z-index:1000;top:12px;left:12px;width:min(380px,calc(100% - 24px));border-radius:18px;
+ background:rgba(30,16,51,.86);backdrop-filter:blur(14px);border:1px solid rgba(167,139,250,.35);box-shadow:0 10px 40px rgba(139,92,246,.35)}
+.top{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--p),var(--p2));display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgba(139,92,246,.6)}
+h1{margin:0;font-size:1.2rem;line-height:1.1;background:linear-gradient(90deg,#e9d5ff,#a78bfa,#e879f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:2px 0 0;font-size:.72rem;color:var(--m)}
+.tg{margin-left:auto;background:none;border:0;color:var(--m);font-size:1.1rem;cursor:pointer;padding:6px;border-radius:8px}
+.tg:hover{background:rgba(139,92,246,.2);color:#fff}
+.body{padding:0 14px 14px}
+.min .body{display:none}
+.sw{position:relative}
+.sw svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.6;pointer-events:none}
+#q{width:100%;padding:11px 36px 11px 38px;border-radius:12px;border:1px solid rgba(167,139,250,.3);background:var(--d2);color:var(--l);font-size:.95rem;outline:none}
+#q:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(139,92,246,.3)}
+#x{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--m);cursor:pointer;font-size:1rem;display:none}
+#res{margin:8px 0 0;max-height:220px;overflow:auto;display:none;border-radius:12px;background:var(--d2);border:1px solid rgba(167,139,250,.2)}
+#res button{display:block;width:100%;text-align:left;padding:9px 12px;background:none;border:0;border-bottom:1px solid rgba(167,139,250,.12);color:var(--l);cursor:pointer;font-size:.9rem}
+#res button:last-child{border:0}
+#res button:hover{background:rgba(139,92,246,.25)}
+#res small{display:block;color:var(--m);font-size:.74rem}
+.chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid rgba(167,139,250,.4);background:transparent;color:var(--l);font-size:.8rem;cursor:pointer}
+.chip.on{background:linear-gradient(135deg,var(--p),var(--p2));border-color:transparent;color:#fff}
+#cnt{margin:10px 2px 0;font-size:.78rem;color:var(--m)}
+.pin{width:20px;height:20px;border-radius:50% 50% 50% 0;background:linear-gradient(135deg,#c4b5fd,#7c3aed);transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 0 12px #8b5cf6}
+.marker-cluster{background:rgba(139,92,246,.35)}
+.marker-cluster div{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-weight:700}
+.leaflet-popup-content-wrapper{background:var(--d);color:var(--l);border:1px solid var(--p);border-radius:14px}
+.leaflet-popup-tip{background:var(--d)}
+.leaflet-popup-content{margin:14px 16px}
+.pt{font-weight:700;font-size:1rem;margin-bottom:4px}
+.pd{font-size:.85rem;color:var(--m);margin-bottom:8px}
+.pl a{display:inline-block;margin:4px 6px 0 0;padding:5px 11px;border-radius:999px;background:rgba(139,92,246,.25);color:#e9d5ff;text-decoration:none;font-size:.8rem}
+.pl a:hover{background:var(--p);color:#fff}
+.leaflet-bar a{background:var(--d2);color:var(--l);border-color:rgba(167,139,250,.3)}
+.leaflet-bar a:hover{background:var(--p);color:#fff}
+.f{position:absolute;z-index:1000;left:12px;bottom:12px;font-size:.8rem;padding:4px 10px;border-radius:10px;background:rgba(30,16,51,.8)}
+.f a{color:#c4b5fd;margin:0 4px}
+.leaflet-control-attribution{background:rgba(30,16,51,.8)!important;color:var(--m)!important}
+.leaflet-control-attribution a{color:#c4b5fd!important}
+</style>
+</head>
+<body>
+<div class="panel" id="panel">
+ <div class="top">
+  <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+  <div><h1>Tafelrunde</h1><p class="sub">Touristische Unterrichtungstafeln</p></div>
+  <button class="tg" id="tg" title="Ein-/Ausklappen" aria-label="Ein-/Ausklappen">▾</button>
+ </div>
+ <div class="body">
+  <div class="sw">
+   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ede9fe" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+   <input id="q" type="search" placeholder="Tafel suchen (z. B. Dom, Schloss, Hafen)" autocomplete="off">
+   <button id="x" aria-label="Suche leeren">✕</button>
+  </div>
+  <div id="res"></div>
+  <div class="chips">
+   <button class="chip" id="fn">Mit Name</button>
+   <button class="chip" id="fw">Mit Wikipedia</button>
+  </div>
+  <p id="cnt">Lade Daten …</p>
+ </div>
+</div>
+<div id="map"></div>
+<div class="f"><a href="/">Start</a>·<a href="/beitraege/">Beiträge</a>·<a href="/impressum.html">Impressum</a>·<a href="/datenschutz.html">Datenschutz</a></div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const map=L.map('map',{zoomControl:false}).setView([51.2,10.4],6);
+L.control.zoom({position:'bottomright'}).addTo(map);
+const Loc=L.Control.extend({options:{position:'bottomright'},onAdd(){
+  const d=L.DomUtil.create('div','leaflet-bar'),a=L.DomUtil.create('a','',d);
+  a.href='#';a.title='Mein Standort';a.innerHTML='◎';a.style.cssText='font-size:18px;text-align:center;line-height:30px';
+  L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);map.locate({setView:true,maxZoom:12})});return d}});
+map.addControl(new Loc());
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+ attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
+const cl=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:50}).addTo(map);
+const icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[20,20],iconAnchor:[10,20],popupAnchor:[0,-20]});
+let all=[],onN=false,onW=false,posts={};
+const wikiUrl=w=>w&&w.includes(':')?`https://${w.split(':')[0]}.wikipedia.org/wiki/${encodeURIComponent(w.split(':').slice(1).join(':'))}`:null;
+function popup(e){
+  const wu=wikiUrl(e.w);
+  return `<div class="pt">${esc(e.n||'Touristische Unterrichtungstafel')}</div>${e.d?`<div class="pd">${esc(e.d)}</div>`:''}
+  <div class="pl">${posts[e.i]?`<a href="/beitraege/${esc(posts[e.i])}/">Beitrag lesen</a>`:''}${wu?`<a href="${esc(wu)}" target="_blank" rel="noopener">Wikipedia</a>`:''}<a href="https://www.openstreetmap.org/node/${e.i}" target="_blank" rel="noopener">OpenStreetMap</a></div>`;
+}
+function go(o){
+  $('res').style.display='none';
+  cl.zoomToShowLayer(o.m,()=>{map.setView([o.e.y,o.e.x],Math.max(map.getZoom(),14));o.m.openPopup()});
+}
+function apply(){
+  const t=$('q').value.trim().toLowerCase();
+  $('x').style.display=t?'block':'none';
+  const list=all.filter(o=>(!onN||o.e.n)&&(!onW||o.e.w)&&(!t||o.hay.includes(t)));
+  cl.clearLayers();cl.addLayers(list.map(o=>o.m));
+  $('cnt').textContent=all.length?`${list.length.toLocaleString('de')} von ${all.length.toLocaleString('de')} Tafeln`:'Noch keine Daten – bitte GitHub-Action „Update Tafeln-Daten“ starten.';
+  const r=$('res');
+  if(t&&list.length){
+    r.innerHTML=list.slice(0,8).map((o,i)=>`<button data-i="${i}">${esc(o.e.n||'Touristische Unterrichtungstafel')}${o.e.w?`<small>Wikipedia: ${esc(o.e.w)}</small>`:''}</button>`).join('')+(list.length>8?`<button disabled style="color:var(--m);cursor:default">+ ${list.length-8} weitere (Enter: alle zeigen)</button>`:'');
+    r.style.display='block';r._l=list;
+  }else{r.style.display=t?'block':'none';r.innerHTML=t?'<button disabled style="color:var(--m);cursor:default">Keine Treffer</button>':''}
+}
+$('res').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)go($('res')._l[+b.dataset.i])});
+$('q').addEventListener('input',apply);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const l=$('res')._l;if(l&&l.length){map.fitBounds(L.latLngBounds(l.map(o=>[o.e.y,o.e.x])),{padding:[60,60],maxZoom:14});$('res').style.display='none'}}});
+$('x').onclick=()=>{$('q').value='';apply();$('q').focus()};
+$('fn').onclick=e=>{onN=!onN;e.currentTarget.classList.toggle('on',onN);apply()};
+$('fw').onclick=e=>{onW=!onW;e.currentTarget.classList.toggle('on',onW);apply()};
+$('tg').onclick=()=>{const p=$('panel');p.classList.toggle('min');$('tg').textContent=p.classList.contains('min')?'▸':'▾'};
+map.on('locationerror',()=>{$('cnt').textContent='Standort nicht verfügbar (Zugriff erlauben?).'});
+Promise.all([
+  fetch('/data/tafeln.json').then(r=>r.json()),
+  fetch('/data/beitraege.json').then(r=>r.json()).catch(()=>({}))
+]).then(([a,p])=>{
+  posts=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
+  all=a.map(e=>({e,hay:[e.n,e.d,e.w].filter(Boolean).join(' ').toLowerCase(),m:L.marker([e.y,e.x],{icon}).bindPopup(popup(e),{maxWidth:280})}));
+  apply();
+  const tid=new URLSearchParams(location.search).get('tafel'),o=tid&&all.find(o=>String(o.e.i)===tid);
+  if(o)setTimeout(()=>go(o),200);
+  else if(all.length)map.fitBounds(L.latLngBounds(all.map(o=>[o.e.y,o.e.x])),{padding:[40,40]});
+}).catch(()=>{$('cnt').textContent='Daten konnten nicht geladen werden.'});
+</script>
+</body>
+</html>
