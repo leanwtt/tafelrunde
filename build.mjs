@@ -108,7 +108,8 @@ if (existsSync('karte.html')) {
   if (!NOINDEX) k = k.replace(/<meta name="robots" content="noindex">\n?/, '');
   const navCss = CSS.split('\n').filter(l => /^\.(nav|brand|logo)/.test(l)).join('\n');
   const layout = 'body{display:flex;flex-direction:column}.nav{position:relative;flex:none}#map{flex:1;height:auto;min-height:0}.panel{top:72px}.panel .top .logo,.panel .top>div{display:none}.panel .top::before{content:"Suche & Filter";font-weight:700;color:var(--l)}';
-  k = k.replace('</style>', navCss + '\n' + layout + '\n</style>').replace('<body>', '<body>' + nav('karte'));
+  k = k.replace('</style>', navCss + '\n' + layout + '\n</style>').replace('<body>', '<body>' + nav('karte'))
+    .replace('<a href="/">Start</a>·<a href="/beitraege/">Beiträge</a>·', '');
   write('karte/index.html', k);
 } else console.warn('WARNUNG: karte.html fehlt');
 
