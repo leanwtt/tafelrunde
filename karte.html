@@ -61,6 +61,11 @@ h1{margin:0;font-size:1.2rem;line-height:1.4;padding-bottom:.05em;background:lin
 .f a{color:#c4b5fd;margin:0 4px}
 .leaflet-control-attribution{background:rgba(30,16,51,.8)!important;color:var(--m)!important}
 .leaflet-control-attribution a{color:#c4b5fd!important}
+.pin.hp{width:24px;height:24px;background:linear-gradient(135deg,#f5d0fe,#d946ef);box-shadow:0 0 0 3px rgba(217,70,239,.3),0 0 18px #e879f9}
+.chip.act{border-style:dashed}
+.hint{margin:8px 2px 0;font-size:.75rem;color:var(--m)}
+.hint a,.pf a{color:#c4b5fd}
+.pf{margin-top:8px;font-size:.74rem;color:var(--m)}
 </style>
 </head>
 <body>
@@ -82,7 +87,9 @@ h1{margin:0;font-size:1.2rem;line-height:1.4;padding-bottom:.05em;background:lin
    <button class="chip" id="fw">Mit Wikipedia</button>
    <button class="chip" id="fb" style="display:none">Mit Beitrag</button>
   </div>
+  <div class="chips acts"><button class="chip act" id="rnd">Überrasch mich</button><button class="chip act" id="share">Link kopieren</button></div>
   <p id="cnt">Lade Daten …</p>
+  <p class="hint">Tafel fehlt oder ist falsch? <a id="osmedit" href="https://www.openstreetmap.org/edit" target="_blank" rel="noopener">In OpenStreetMap ergänzen</a></p>
  </div>
 </div>
 <div id="map"></div>
@@ -103,15 +110,18 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
 const cl=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:50}).addTo(map);
 const icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[20,20],iconAnchor:[10,20],popupAnchor:[0,-20]});
+const iconHP=L.divIcon({className:'',html:'<div class="pin hp"></div>',iconSize:[24,24],iconAnchor:[12,24],popupAnchor:[0,-24]});
 let all=[],onN=false,onW=false,onB=false,posts={};
 const wikiUrl=w=>w&&w.includes(':')?`https://${w.split(':')[0]}.wikipedia.org/wiki/${encodeURIComponent(w.split(':').slice(1).join(':'))}`:null;
 function popup(e){
   const wu=wikiUrl(e.w);
   return `<div class="pt">${esc(e.n||'Touristische Unterrichtungstafel')}</div>${e.d?`<div class="pd">${esc(e.d)}</div>`:''}
-  <div class="pl">${posts[e.i]?`<a href="/beitraege/${esc(posts[e.i])}/">Beitrag lesen</a>`:''}${wu?`<a href="${esc(wu)}" target="_blank" rel="noopener">Wikipedia</a>`:''}<a href="https://www.openstreetmap.org/node/${e.i}" target="_blank" rel="noopener">OpenStreetMap</a></div>`;
+  <div class="pl">${posts[e.i]?`<a href="/beitraege/${esc(posts[e.i])}/">Beitrag lesen</a>`:''}${wu?`<a href="${esc(wu)}" target="_blank" rel="noopener">Wikipedia</a>`:''}<a href="https://www.openstreetmap.org/node/${e.i}" target="_blank" rel="noopener">OpenStreetMap</a></div>
+  <div class="pf">Falsch oder veraltet? <a href="https://www.openstreetmap.org/edit?node=${e.i}" target="_blank" rel="noopener">In OpenStreetMap korrigieren</a></div>`;
 }
 function go(o){
   $('res').style.display='none';
+  if(!cl.hasLayer(o.m))cl.addLayer(o.m);
   cl.zoomToShowLayer(o.m,()=>{map.setView([o.e.y,o.e.x],Math.max(map.getZoom(),14));o.m.openPopup()});
 }
 function apply(){
@@ -125,6 +135,7 @@ function apply(){
     r.innerHTML=list.slice(0,8).map((o,i)=>`<button data-i="${i}">${esc(o.e.n||'Touristische Unterrichtungstafel')}${o.e.w?`<small>Wikipedia: ${esc(o.e.w)}</small>`:''}</button>`).join('')+(list.length>8?`<button disabled style="color:var(--m);cursor:default">+ ${list.length-8} weitere (Enter: alle zeigen)</button>`:'');
     r.style.display='block';r._l=list;
   }else{r.style.display=t?'block':'none';r.innerHTML=t?'<button disabled style="color:var(--m);cursor:default">Keine Treffer</button>':''}
+  save();
 }
 $('res').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)go($('res')._l[+b.dataset.i])});
 $('q').addEventListener('input',apply);
@@ -135,17 +146,54 @@ $('fb').onclick=e=>{onB=!onB;e.currentTarget.classList.toggle('on',onB);apply()}
 $('fw').onclick=e=>{onW=!onW;e.currentTarget.classList.toggle('on',onW);apply()};
 $('tg').onclick=()=>{const p=$('panel');p.classList.toggle('min');$('tg').textContent=p.classList.contains('min')?'▸':'▾'};
 map.on('locationerror',()=>{$('cnt').textContent='Standort nicht verfügbar (Zugriff erlauben?).'});
+let ready=false,cur=null,tm;
+function write(){
+  if(!ready)return;
+  const c=map.getCenter(),p=new URLSearchParams();
+  p.set('map',[map.getZoom(),c.lat.toFixed(4),c.lng.toFixed(4)].join('/'));
+  const q=$('q').value.trim();if(q)p.set('q',q);
+  const f=(onN?'n':'')+(onW?'w':'')+(onB?'b':'');if(f)p.set('f',f);
+  if(cur)p.set('t',cur);
+  history.replaceState(null,'',location.pathname+'#'+p.toString().replace(/%2F/g,'/'));
+  $('osmedit').href=`https://www.openstreetmap.org/edit#map=${Math.max(map.getZoom(),17)}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}`;
+}
+function save(){if(!ready)return;clearTimeout(tm);tm=setTimeout(write,300)}
+map.on('moveend',save);
+function surprise(){
+  const vis=all.filter(o=>cl.hasLayer(o.m));if(!vis.length)return;
+  const good=vis.filter(o=>posts[o.e.i]||o.e.w),named=vis.filter(o=>o.e.n),pool=good.length?good:(named.length?named:vis);
+  go(pool[Math.floor(Math.random()*pool.length)]);
+}
+$('rnd').onclick=surprise;
+$('share').onclick=async e=>{
+  write();const b=e.currentTarget,t=b.textContent;
+  try{await navigator.clipboard.writeText(location.href);b.textContent='Kopiert ✓'}catch(_){prompt('Link kopieren:',location.href)}
+  setTimeout(()=>{b.textContent=t},1600);
+};
 Promise.all([
   fetch('/data/tafeln.json').then(r=>r.json()),
   fetch('/data/beitraege.json').then(r=>r.json()).catch(()=>({}))
 ]).then(([a,p])=>{
   posts=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
   if(Object.keys(posts).length)$('fb').style.display='';
-  all=a.map(e=>({e,hay:[e.n,e.d,e.w].filter(Boolean).join(' ').toLowerCase(),m:L.marker([e.y,e.x],{icon}).bindPopup(popup(e),{maxWidth:280})}));
+  all=a.map(e=>{
+    const m=L.marker([e.y,e.x],{icon:posts[e.i]?iconHP:icon}).bindPopup(popup(e),{maxWidth:280});
+    m.on('popupopen',()=>{cur=e.i;save()});
+    m.on('popupclose',()=>{if(cur===e.i){cur=null;save()}});
+    return {e,hay:[e.n,e.d,e.w].filter(Boolean).join(' ').toLowerCase(),m};
+  });
+  const h=new URLSearchParams(location.hash.slice(1)),s=new URLSearchParams(location.search),f=h.get('f')||'';
+  $('q').value=h.get('q')||'';
+  onN=f.includes('n');onW=f.includes('w');onB=f.includes('b')&&Object.keys(posts).length>0;
+  $('fn').classList.toggle('on',onN);$('fw').classList.toggle('on',onW);$('fb').classList.toggle('on',onB);
   apply();
-  const tid=new URLSearchParams(location.search).get('tafel'),o=tid&&all.find(o=>String(o.e.i)===tid);
+  const tid=h.get('t')||s.get('tafel'),o=tid&&all.find(o=>String(o.e.i)===tid),mv=(h.get('map')||'').split('/').map(Number);
+  ready=true;
   if(o)setTimeout(()=>go(o),200);
+  else if(mv.length===3&&mv.every(isFinite))map.setView([mv[1],mv[2]],mv[0]);
+  else if(s.has('zufall'))surprise();
   else if(all.length)map.fitBounds(L.latLngBounds(all.map(o=>[o.e.y,o.e.x])),{padding:[40,40]});
+  save();
 }).catch(()=>{$('cnt').textContent='Daten konnten nicht geladen werden.'});
 </script>
 </body>
