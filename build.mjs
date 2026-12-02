@@ -2,6 +2,7 @@
 import {readFileSync,writeFileSync,mkdirSync,readdirSync,cpSync,rmSync,existsSync} from 'node:fs';
 
 const NAME = 'Umwegig';   // Seitenname (ersetzt überall das Wort "Tafelrunde")
+const SITE_URL = '';          // z. B. 'https://umwegig.de' (ohne / am Ende). Nötig für die sitemap.xml
 const NOINDEX = true;   // auf false setzen, damit Suchmaschinen die Seite finden dürfen
 const OUT = 'dist';
 
@@ -167,7 +168,7 @@ write('index.html', page({
   desc: 'Interaktive Karte der braunen touristischen Unterrichtungstafeln in Deutschland, mit Suche, Filter und Beiträgen.',
   body: `<section class="hero"><h1>Die braunen Tafeln – auf einer Karte</h1>
 <p>Tafelrunde sammelt die touristischen Unterrichtungstafeln in Deutschland, zeigt, wo sie stehen, und erzählt, was dahintersteckt.</p>
-<a class="btn" href="/karte/">Zur Karte</a><a class="btn alt" href="/beitraege/">Beiträge lesen</a>
+<a class="btn" href="/karte/">Zur Karte</a><a class="btn alt" href="/beitraege/">Beiträge lesen</a><a class="btn alt" href="/karte/?zufall=1">Überrasch mich</a>
 ${n ? `<p style="margin-top:18px"><span class="stat">${n.toLocaleString('de')} Tafeln erfasst</span></p>` : ''}</section>
 <h2>Was sind touristische Unterrichtungstafeln?</h2>
 <p>Das sind die braunen Schilder, die vor allem an Autobahnen auf Sehenswürdigkeiten und Regionen am Wegesrand hinweisen. In der Straßenverkehrs-Ordnung heißen sie Zeichen 386.3.</p>
@@ -179,4 +180,14 @@ ${n ? `<p style="margin-top:18px"><span class="stat">${n.toLocaleString('de')} T
 <h2>Woher kommen die Daten?</h2>
 <p>Die Standorte stammen aus OpenStreetMap und werden einmal pro Woche aktualisiert. Fehlt eine Tafel, kann sie dort jeder ergänzen, sie erscheint dann automatisch hier.</p>`}));
 
+// 404-Seite
+write('404.html', page({title: 'Umweg erkannt – Tafelrunde', desc: 'Diese Seite gibt es nicht.',
+  body: '<section class="hero"><h1>Umweg erkannt.</h1><p>Diese Seite gibt es nicht. Aber die nächste Tafel wartet bestimmt.</p><a class="btn" href="/">Zur Startseite</a><a class="btn alt" href="/karte/?zufall=1">Überrasch mich</a></section>'}));
+// Sitemap (nur mit SITE_URL)
+if (SITE_URL) {
+  const urls = [['/', ''], ['/karte/', ''], ['/beitraege/', ''], ...posts.map(p => [`/beitraege/${p.slug}/`, p.meta.date || ''])];
+  write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map(([u, d]) => `<url><loc>${SITE_URL}${u}</loc>${/^\d{4}-\d{2}-\d{2}$/.test(d) ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n') + '\n</urlset>\n');
+  if (!NOINDEX) writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+}
 console.log(`Fertig: ${posts.length} Beitrag/Beiträge, ${n} Tafeln -> ${OUT}/`);
