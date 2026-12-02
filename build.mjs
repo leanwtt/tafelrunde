@@ -110,13 +110,20 @@ if (existsSync('karte.html')) {
 
 // Beiträge
 const posts = [];
-if (existsSync('beitraege'))
-  for (const f of readdirSync('beitraege')) {
-    if (!f.endsWith('.md') || f.startsWith('_')) continue;
-    const {meta, body} = parse(readFileSync(`beitraege/${f}`, 'utf8'));
-    const slug = f.slice(0, -3).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+const dirs = readdirSync('.', {withFileTypes: true})
+  .filter(d => d.isDirectory() && /^beitr(ae|ä)ge$/i.test(d.name.normalize('NFC')))
+  .map(d => d.name);
+console.log('Beitragsordner gefunden:', JSON.stringify(dirs), '| Hauptverzeichnis:', JSON.stringify(readdirSync('.')));
+for (const dir of dirs) {
+  const files = readdirSync(dir);
+  console.log(`Dateien in ${dir}:`, JSON.stringify(files));
+  for (const f of files) {
+    if (!/\.md$/i.test(f) || f.startsWith('_')) continue;
+    const {meta, body} = parse(readFileSync(`${dir}/${f}`, 'utf8').replace(/^\uFEFF/, ''));
+    const slug = f.replace(/\.md$/i, '').toLowerCase().replace(/[^a-z0-9-]+/g, '-');
     posts.push({slug, meta, html: md(body), ts: new Date(meta.date).getTime() || 0});
   }
+}
 posts.sort((a, b) => b.ts - a.ts);
 const osmMap = {};
 for (const p of posts) {
