@@ -1,6 +1,6 @@
 ---
 title: "Willkommen bei Umwegig"
-date: 2026-12-02
+date: 2026-12-01
 summary: "Worum es bei diesem Projekt geht und wie du mithelfen kannst."
 ---
 Umwegig zeigt die braunen touristischen Unterrichtungstafeln in Deutschland auf einer interaktiven Karte.
