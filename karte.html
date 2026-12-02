@@ -8,7 +8,7 @@
 <meta property="og:title" content="Tafelrunde – Karte der touristischen Unterrichtungstafeln">
 <meta property="og:description" content="Entdecke die braunen Tafeln an deutschen Autobahnen auf einer interaktiven Karte, mit Suche und Filter.">
 <meta property="og:locale" content="de_DE">
-<meta name="theme-color" content="#050b1a">
+<meta name="theme-color" content="#1e1033">
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Tafelrunde – Karte der touristischen Unterrichtungstafeln</title>
@@ -16,64 +16,63 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
 <style>
-:root{--p:#1f6bff;--p2:#28d7ff;--d:#050b1a;--d2:#0c1a3a;--l:#e6f1ff;--m:#8aa4cc}
+:root{--p:#8b5cf6;--p2:#d946ef;--d:#1e1033;--d2:#2a1748;--l:#ede9fe;--m:#a89bc7}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--d);color:var(--l)}
 #map{height:100%}
-.leaflet-tile-pane{filter:invert(1) hue-rotate(195deg) saturate(.75) brightness(.9) contrast(.95)}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(235deg) saturate(.7) brightness(.95) contrast(.9)}
 .panel{position:absolute;z-index:1000;top:12px;left:12px;width:min(380px,calc(100% - 24px));border-radius:18px;
- background:rgba(6,14,36,.86);backdrop-filter:blur(14px);border:1px solid rgba(80,150,255,.35);box-shadow:0 10px 40px rgba(40,215,255,.35)}
+ background:rgba(30,16,51,.86);backdrop-filter:blur(14px);border:1px solid rgba(167,139,250,.35);box-shadow:0 10px 40px rgba(139,92,246,.35)}
 .top{display:flex;align-items:center;gap:10px;padding:12px 14px}
-.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--p),var(--p2));display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgba(40,215,255,.6)}
-h1{margin:0;font-size:1.2rem;line-height:1.1;background:linear-gradient(90deg,#bfe6ff,#5aa2ff,#28d7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.dot{font-style:normal;-webkit-text-fill-color:#28d7ff;color:#28d7ff;text-shadow:0 0 10px #28d7ff}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--p),var(--p2));display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgba(139,92,246,.6)}
+h1{margin:0;font-size:1.2rem;line-height:1.1;background:linear-gradient(90deg,#e9d5ff,#a78bfa,#d946ef);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{margin:2px 0 0;font-size:.72rem;color:var(--m)}
 .tg{margin-left:auto;background:none;border:0;color:var(--m);font-size:1.1rem;cursor:pointer;padding:6px;border-radius:8px}
-.tg:hover{background:rgba(40,215,255,.2);color:#fff}
+.tg:hover{background:rgba(139,92,246,.2);color:#fff}
 .body{padding:0 14px 14px}
 .min .body{display:none}
 .sw{position:relative}
 .sw svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.6;pointer-events:none}
-#q{width:100%;padding:11px 36px 11px 38px;border-radius:12px;border:1px solid rgba(80,150,255,.3);background:var(--d2);color:var(--l);font-size:.95rem;outline:none}
-#q:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(40,215,255,.3)}
+#q{width:100%;padding:11px 36px 11px 38px;border-radius:12px;border:1px solid rgba(167,139,250,.3);background:var(--d2);color:var(--l);font-size:.95rem;outline:none}
+#q:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(139,92,246,.3)}
 #x{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--m);cursor:pointer;font-size:1rem;display:none}
-#res{margin:8px 0 0;max-height:220px;overflow:auto;display:none;border-radius:12px;background:var(--d2);border:1px solid rgba(80,150,255,.2)}
-#res button{display:block;width:100%;text-align:left;padding:9px 12px;background:none;border:0;border-bottom:1px solid rgba(80,150,255,.12);color:var(--l);cursor:pointer;font-size:.9rem}
+#res{margin:8px 0 0;max-height:220px;overflow:auto;display:none;border-radius:12px;background:var(--d2);border:1px solid rgba(167,139,250,.2)}
+#res button{display:block;width:100%;text-align:left;padding:9px 12px;background:none;border:0;border-bottom:1px solid rgba(167,139,250,.12);color:var(--l);cursor:pointer;font-size:.9rem}
 #res button:last-child{border:0}
-#res button:hover{background:rgba(40,215,255,.25)}
+#res button:hover{background:rgba(139,92,246,.25)}
 #res small{display:block;color:var(--m);font-size:.74rem}
 .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.chip{padding:6px 12px;border-radius:999px;border:1px solid rgba(80,150,255,.4);background:transparent;color:var(--l);font-size:.8rem;cursor:pointer}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid rgba(167,139,250,.4);background:transparent;color:var(--l);font-size:.8rem;cursor:pointer}
 .chip.on{background:linear-gradient(135deg,var(--p),var(--p2));border-color:transparent;color:#fff}
 #cnt{margin:10px 2px 0;font-size:.78rem;color:var(--m)}
-.pin{width:20px;height:20px;border-radius:50% 50% 50% 0;background:linear-gradient(135deg,#7fd4ff,#1456d6);transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 0 12px #1f6bff}
-.marker-cluster{background:rgba(40,215,255,.35)}
+.pin{width:20px;height:20px;border-radius:50% 50% 50% 0;background:linear-gradient(135deg,#c4b5fd,#7c3aed);transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 0 12px #8b5cf6}
+.marker-cluster{background:rgba(139,92,246,.35)}
 .marker-cluster div{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-weight:700}
 .leaflet-popup-content-wrapper{background:var(--d);color:var(--l);border:1px solid var(--p);border-radius:14px}
 .leaflet-popup-tip{background:var(--d)}
 .leaflet-popup-content{margin:14px 16px}
 .pt{font-weight:700;font-size:1rem;margin-bottom:4px}
 .pd{font-size:.85rem;color:var(--m);margin-bottom:8px}
-.pl a{display:inline-block;margin:4px 6px 0 0;padding:5px 11px;border-radius:999px;background:rgba(40,215,255,.25);color:#bfe6ff;text-decoration:none;font-size:.8rem}
+.pl a{display:inline-block;margin:4px 6px 0 0;padding:5px 11px;border-radius:999px;background:rgba(139,92,246,.25);color:#e9d5ff;text-decoration:none;font-size:.8rem}
 .pl a:hover{background:var(--p);color:#fff}
-.leaflet-bar a{background:var(--d2);color:var(--l);border-color:rgba(80,150,255,.3)}
+.leaflet-bar a{background:var(--d2);color:var(--l);border-color:rgba(167,139,250,.3)}
 .leaflet-bar a:hover{background:var(--p);color:#fff}
-.f{position:absolute;z-index:1000;left:12px;bottom:12px;font-size:.8rem;padding:4px 10px;border-radius:10px;background:rgba(6,14,36,.8)}
-.f a{color:#7fd4ff;margin:0 4px}
-.leaflet-control-attribution{background:rgba(6,14,36,.8)!important;color:var(--m)!important}
-.leaflet-control-attribution a{color:#7fd4ff!important}
+.f{position:absolute;z-index:1000;left:12px;bottom:12px;font-size:.8rem;padding:4px 10px;border-radius:10px;background:rgba(30,16,51,.8)}
+.f a{color:#c4b5fd;margin:0 4px}
+.leaflet-control-attribution{background:rgba(30,16,51,.8)!important;color:var(--m)!important}
+.leaflet-control-attribution a{color:#c4b5fd!important}
 </style>
 </head>
 <body>
 <div class="panel" id="panel">
  <div class="top">
   <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
-  <div><h1>Tafelrunde<i class="dot">.</i></h1><p class="sub">Touristische Unterrichtungstafeln</p></div>
+  <div><h1>Tafelrunde</h1><p class="sub">Touristische Unterrichtungstafeln</p></div>
   <button class="tg" id="tg" title="Ein-/Ausklappen" aria-label="Ein-/Ausklappen">▾</button>
  </div>
  <div class="body">
   <div class="sw">
-   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e6f1ff" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ede9fe" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
    <input id="q" type="search" placeholder="Tafel suchen (z. B. Dom, Schloss, Hafen)" autocomplete="off">
    <button id="x" aria-label="Suche leeren">✕</button>
   </div>
