@@ -83,7 +83,6 @@ h1{margin:0;font-size:1.2rem;line-height:1.4;padding-bottom:.05em;background:lin
   </div>
   <div id="res"></div>
   <div class="chips">
-   <button class="chip" id="fn">Mit Name</button>
    <button class="chip" id="fw">Mit Wikipedia</button>
    <button class="chip" id="fb" style="display:none">Mit Beitrag</button>
   </div>
@@ -111,7 +110,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
 const cl=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:50}).addTo(map);
 const icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[20,20],iconAnchor:[10,20],popupAnchor:[0,-20]});
 const iconHP=L.divIcon({className:'',html:'<div class="pin hp"></div>',iconSize:[24,24],iconAnchor:[12,24],popupAnchor:[0,-24]});
-let all=[],onN=false,onW=false,onB=false,posts={};
+let all=[],onW=false,onB=false,posts={};
 const wikiUrl=w=>w&&w.includes(':')?`https://${w.split(':')[0]}.wikipedia.org/wiki/${encodeURIComponent(w.split(':').slice(1).join(':'))}`:null;
 function popup(e){
   const wu=wikiUrl(e.w);
@@ -127,7 +126,7 @@ function go(o){
 function apply(){
   const t=$('q').value.trim().toLowerCase();
   $('x').style.display=t?'block':'none';
-  const list=all.filter(o=>(!onN||o.e.n)&&(!onW||o.e.w)&&(!onB||posts[o.e.i])&&(!t||o.hay.includes(t)));
+  const list=all.filter(o=>(!onW||o.e.w)&&(!onB||posts[o.e.i])&&(!t||o.hay.includes(t)));
   cl.clearLayers();cl.addLayers(list.map(o=>o.m));
   $('cnt').textContent=all.length?`${list.length.toLocaleString('de')} von ${all.length.toLocaleString('de')} Tafeln`:'Noch keine Daten – bitte GitHub-Action „Update Tafeln-Daten“ starten.';
   const r=$('res');
@@ -141,7 +140,6 @@ $('res').addEventListener('click',e=>{const b=e.target.closest('button[data-i]')
 $('q').addEventListener('input',apply);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const l=$('res')._l;if(l&&l.length){map.fitBounds(L.latLngBounds(l.map(o=>[o.e.y,o.e.x])),{padding:[60,60],maxZoom:14});$('res').style.display='none'}}});
 $('x').onclick=()=>{$('q').value='';apply();$('q').focus()};
-$('fn').onclick=e=>{onN=!onN;e.currentTarget.classList.toggle('on',onN);apply()};
 $('fb').onclick=e=>{onB=!onB;e.currentTarget.classList.toggle('on',onB);apply()};
 $('fw').onclick=e=>{onW=!onW;e.currentTarget.classList.toggle('on',onW);apply()};
 $('tg').onclick=()=>{const p=$('panel');p.classList.toggle('min');$('tg').textContent=p.classList.contains('min')?'▸':'▾'};
@@ -152,7 +150,7 @@ function write(){
   const c=map.getCenter(),p=new URLSearchParams();
   p.set('map',[map.getZoom(),c.lat.toFixed(4),c.lng.toFixed(4)].join('/'));
   const q=$('q').value.trim();if(q)p.set('q',q);
-  const f=(onN?'n':'')+(onW?'w':'')+(onB?'b':'');if(f)p.set('f',f);
+  const f=(onW?'w':'')+(onB?'b':'');if(f)p.set('f',f);
   if(cur)p.set('t',cur);
   history.replaceState(null,'',location.pathname+'#'+p.toString().replace(/%2F/g,'/'));
   $('osmedit').href=`https://www.openstreetmap.org/edit#map=${Math.max(map.getZoom(),17)}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}`;
@@ -176,7 +174,7 @@ Promise.all([
 ]).then(([a,p])=>{
   posts=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
   if(Object.keys(posts).length)$('fb').style.display='';
-  all=a.map(e=>{
+  all=a.filter(e=>e.n||posts[e.i]).map(e=>{
     const m=L.marker([e.y,e.x],{icon:posts[e.i]?iconHP:icon}).bindPopup(popup(e),{maxWidth:280});
     m.on('popupopen',()=>{cur=e.i;save()});
     m.on('popupclose',()=>{if(cur===e.i){cur=null;save()}});
@@ -184,8 +182,8 @@ Promise.all([
   });
   const h=new URLSearchParams(location.hash.slice(1)),s=new URLSearchParams(location.search),f=h.get('f')||'';
   $('q').value=h.get('q')||'';
-  onN=f.includes('n');onW=f.includes('w');onB=f.includes('b')&&Object.keys(posts).length>0;
-  $('fn').classList.toggle('on',onN);$('fw').classList.toggle('on',onW);$('fb').classList.toggle('on',onB);
+  onW=f.includes('w');onB=f.includes('b')&&Object.keys(posts).length>0;
+  $('fw').classList.toggle('on',onW);$('fb').classList.toggle('on',onB);
   apply();
   const tid=h.get('t')||s.get('tafel'),o=tid&&all.find(o=>String(o.e.i)===tid),mv=(h.get('map')||'').split('/').map(Number);
   ready=true;
