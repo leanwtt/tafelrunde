@@ -116,7 +116,7 @@ const wikiUrl=w=>w&&w.includes(':')?`https://${w.split(':')[0]}.wikipedia.org/wi
 function popup(e){
   const wu=wikiUrl(e.w);
   return `<div class="pt">${esc(e.n||'Touristische Unterrichtungstafel')}</div>${e.d?`<div class="pd">${esc(e.d)}</div>`:''}
-  <div class="pl">${posts[e.i]?`<a href="/beitraege/${esc(posts[e.i])}/">Beitrag lesen</a>`:''}${wu?`<a href="${esc(wu)}" target="_blank" rel="noopener">Wikipedia</a>`:''}<a href="https://www.openstreetmap.org/node/${e.i}" target="_blank" rel="noopener">OpenStreetMap</a></div>
+  <div class="pl">${posts[e.i]?`<a href="/beitraege/${esc(posts[e.i])}/">Beitrag lesen</a>`:''}${wu?`<a href="${esc(wu)}" target="_blank" rel="noopener">Wikipedia</a>`:''}${!wu&&e.q?`<a href="https://www.wikidata.org/wiki/${esc(e.q)}" target="_blank" rel="noopener">Wikidata</a>`:''}<a href="https://www.openstreetmap.org/node/${e.i}" target="_blank" rel="noopener">OpenStreetMap</a></div>
   <div class="pf">Falsch oder veraltet? <a href="https://www.openstreetmap.org/edit?node=${e.i}" target="_blank" rel="noopener">In OpenStreetMap korrigieren</a></div>`;
 }
 function go(o){
