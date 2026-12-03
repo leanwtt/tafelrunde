@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync,mkdirSync,readdirSync,cpSync,rmSync,existsSync} from 'node:fs';
 
 const NAME = 'Umwegig';   // Seitenname (ersetzt überall das Wort "Tafelrunde")
-const SITE_URL = '';          // z. B. 'https://umwegig.de' (ohne / am Ende). Nötig für die sitemap.xml
+const SITE_URL = 'https://umwegig.umwege.workers.dev';          // z. B. 'https://umwegig.de' (ohne / am Ende). Nötig für die sitemap.xml
 const NOINDEX = true;   // auf false setzen, damit Suchmaschinen die Seite finden dürfen
 const OUT = 'dist';
 
@@ -49,19 +49,31 @@ body{margin:0;background:var(--d);color:var(--l);font:17px/1.65 system-ui,-apple
 body::before{content:"";position:fixed;inset:0;z-index:0;background:url(/map-bg.svg) center/cover no-repeat;opacity:.38;pointer-events:none}
 main,footer{position:relative;z-index:1}
 a{color:#c4b5fd}
-.nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:12px max(16px,calc((100% - 1000px)/2));background:rgba(30,16,51,.85);backdrop-filter:blur(12px);border-bottom:1px solid rgba(167,139,250,.2)}
+.nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:12px max(16px,calc((100% - 1000px)/2)) 12px max(16px,calc((100vw - 1000px)/2));background:rgba(30,16,51,.85);backdrop-filter:blur(12px);border-bottom:1px solid rgba(167,139,250,.2)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;text-decoration:none;color:#fff}
 .mark{width:44px;height:44px;flex:none;filter:drop-shadow(0 0 10px rgba(217,70,239,.45))}
 .wm{height:36px;width:auto;color:#fff;margin-top:2px}
 .nav nav a{margin-left:18px;color:var(--m);text-decoration:none;font-weight:600}
 .nav nav a:hover,.nav nav a.on{color:#fff}
 main{flex:1;width:100%;max-width:1000px;margin:0 auto;padding:32px 16px 48px}
-.hero{position:relative;padding:48px 0 32px;text-align:center}
-.hero::before{content:"";position:absolute;inset:-10px -8%;z-index:-1;background:radial-gradient(closest-side,rgba(30,16,51,.92) 55%,rgba(30,16,51,0))}
-.hero h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.15;padding-bottom:.08em;margin:0 0 14px;background:linear-gradient(90deg,#e9d5ff,#a78bfa,#e879f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{position:relative;margin:8px 0 8px;padding:56px 24px 40px;text-align:center;border-radius:28px;background:linear-gradient(160deg,rgba(76,29,149,.55),rgba(30,16,51,.94) 60%);border:1px solid rgba(167,139,250,.35);box-shadow:0 20px 60px rgba(30,16,51,.6),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
+.hero::before{content:"";position:absolute;width:380px;height:380px;right:-120px;top:-160px;border-radius:50%;background:radial-gradient(closest-side,rgba(217,70,239,.35),rgba(217,70,239,0));z-index:-1}
+.hero h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.4;padding-bottom:.08em;margin:0 0 10px;background:linear-gradient(90deg,#e9d5ff,#a78bfa,#e879f9);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{max-width:640px;margin:0 auto 24px;color:var(--m);font-size:1.1rem}
 .btn{display:inline-block;margin:4px;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--p),var(--p2));box-shadow:0 8px 24px rgba(139,92,246,.4)}
-.btn.alt{background:transparent;border:1px solid rgba(167,139,250,.5);box-shadow:none}
+.btn.alt{background:transparent;border:1px solid rgba(167,139,250,.5);box-shadow:none;padding:9px 18px;font-size:.92rem;font-weight:600;color:var(--l)}
+.btn.big{padding:16px 40px;font-size:1.2rem;display:block;width:max-content;max-width:100%;margin:6px auto 14px}
+.cta2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;margin:8px 0}
+@media(max-width:720px){.split{grid-template-columns:1fr}}
+.sign{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;padding:22px;border-radius:14px;background:#6b3f1d;color:#fff;border:4px solid #fff;outline:3px solid #6b3f1d;text-align:center;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.4);margin:3px}
+.sign small{font-weight:400;opacity:.85}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:0;list-style:none}
+.steps li{counter-increment:s;padding:18px;border-radius:16px;background:var(--d2);border:1px solid rgba(167,139,250,.22)}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;margin-bottom:8px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-weight:700}
+.steps b{display:block;color:#fff}
+.faq details{margin:8px 0;padding:12px 16px;border-radius:12px;background:var(--d2);border:1px solid rgba(167,139,250,.22)}
+.faq summary{cursor:pointer;font-weight:600;color:#fff}
 .btn:hover{filter:brightness(1.1)}
 h2{margin:40px 0 14px;font-size:1.5rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
@@ -168,14 +180,30 @@ write('index.html', page({
   desc: 'Interaktive Karte der braunen touristischen Unterrichtungstafeln in Deutschland, mit Suche, Filter und Beiträgen.',
   body: `<section class="hero"><h1>Die braunen Tafeln – auf einer Karte</h1>
 <p>Tafelrunde sammelt die touristischen Unterrichtungstafeln in Deutschland, zeigt, wo sie stehen, und erzählt, was dahintersteckt.</p>
-<a class="btn" href="/karte/">Zur Karte</a><a class="btn alt" href="/beitraege/">Beiträge lesen</a><a class="btn alt" href="/karte/?zufall=1">Überrasch mich</a>
-${n ? `<p style="margin-top:18px"><span class="stat">${n.toLocaleString('de')} Tafeln erfasst</span></p>` : ''}</section>
+<a class="btn big" href="/karte/">Zur Karte →</a>
+<div class="cta2"><a class="btn alt" href="/beitraege/">Beiträge lesen</a><a class="btn alt" href="/karte/?zufall=1">Überrasch mich</a></div>
+${n ? `<p style="margin:18px 0 0"><span class="stat">${n.toLocaleString('de')} Tafeln erfasst</span></p>` : ''}</section>
 <h2>Was sind touristische Unterrichtungstafeln?</h2>
-<p>Das sind die braunen Schilder, die vor allem an Autobahnen auf Sehenswürdigkeiten und Regionen am Wegesrand hinweisen. In der Straßenverkehrs-Ordnung heißen sie Zeichen 386.3.</p>
+<div class="split"><div>
+<p>Das sind die braunen Schilder am Rand der Autobahn, die auf Sehenswürdigkeiten, Städte, Landschaften und Regionen in der Umgebung hinweisen. In der Straßenverkehrs-Ordnung (StVO) heißen sie <strong>Zeichen 386.3</strong>, „Touristische Unterrichtungstafel“.</p>
+<p>Sie gehören zur Familie der touristischen Hinweise: Zeichen 386.1 sind die einzelnen Hinweisschilder, Zeichen 386.2 touristische Wegweiser. Die Unterrichtungstafel ist die große Variante für die Autobahn, die schon im Vorbeifahren neugierig machen soll.</p></div>
+<div class="sign" role="img" aria-label="Schematische braune Tafel"><span style="font-size:2rem">🏰</span><span>Sehenswertes Ziel</span><small>Zeichen 386.3 – braun mit weißer Schrift</small></div></div>
+<h2>Woran erkenne ich sie?</h2>
 <div class="grid">
-<div class="card"><h3>Interaktive Karte</h3><p>Alle erfassten Tafeln auf einen Blick, gebündelt zu Gruppen, die sich beim Hineinzoomen auflösen.</p></div>
-<div class="card"><h3>Suchen und filtern</h3><p>Finde Tafeln nach Namen und lass dir nur die mit Wikipedia-Verweis anzeigen.</p></div>
-<div class="card"><h3>Beiträge</h3><p>Hintergründe und Geschichten zu einzelnen Tafeln, direkt mit der Karte verknüpft.</p></div></div>
+<div class="card"><h3>Braun und weiß</h3><p>Braune Fläche, weiße Schrift und Symbole: die Farbe steht in Deutschland für Kultur und Tourismus.</p></div>
+<div class="card"><h3>Am Autobahnrand</h3><p>Meist stehen sie frei am Fahrbahnrand und sind auch bei hohem Tempo gut lesbar.</p></div>
+<div class="card"><h3>Name und Bild</h3><p>Sie nennen das Ziel, oft zusammen mit einem kleinen Bild oder Symbol, etwa einer Burg, einer Kirche oder einer Landschaft.</p></div></div>
+<h2>Warum eine Karte dazu?</h2>
+<p>Wer vorbeifährt, hat selten Zeit nachzuschauen, was hinter dem Namen steckt. Hier siehst du, wo die Tafeln stehen, und kannst in Ruhe nachlesen, was dich am Umweg erwartet.</p>
+<h2>So funktioniert Tafelrunde</h2>
+<ol class="steps">
+<li><b>Karte öffnen</b>Alle Tafeln liegen auf einer Karte, gebündelt zu Gruppen, die sich beim Hineinzoomen auflösen.</li>
+<li><b>Suchen und filtern</b>Finde Tafeln nach Namen oder zeige nur die mit Wikipedia-Verweis oder eigenem Beitrag.</li>
+<li><b>Mehr erfahren</b>Ein Klick öffnet Wikipedia, den Beitrag oder die Stelle in OpenStreetMap. Mit „Überrasch mich“ landest du bei einer zufälligen Tafel.</li></ol>
+<div class="faq"><h2>Häufige Fragen</h2>
+<details><summary>Sind das alle Tafeln in Deutschland?</summary><p>Nein, es ist nur das, was in OpenStreetMap erfasst ist. Die Daten sind also nicht vollständig, und Namen oder Verweise fehlen manchmal.</p></details>
+<details><summary>Darf ich dort anhalten?</summary><p>Die Tafeln stehen am Rand der Autobahn und sind Hinweise aus dem Auto. Halten ist dort nicht erlaubt. Die Ziele erreichst du über die nächste Ausfahrt.</p></details>
+<details><summary>Eine Tafel fehlt oder ist falsch. Was tun?</summary><p>Im Popup jeder Tafel gibt es einen Link, mit dem du sie in OpenStreetMap korrigieren kannst. Nach der nächsten wöchentlichen Aktualisierung erscheint die Änderung hier.</p></details></div>
 <h2>Neueste Beiträge</h2><div class="grid">${posts.slice(0, 3).map(card).join('') || '<p>Noch keine Beiträge.</p>'}</div>
 <h2>Woher kommen die Daten?</h2>
 <p>Die Standorte stammen aus OpenStreetMap und werden einmal pro Woche aktualisiert. Fehlt eine Tafel, kann sie dort jeder ergänzen, sie erscheint dann automatisch hier.</p>`}));
@@ -184,10 +212,10 @@ ${n ? `<p style="margin-top:18px"><span class="stat">${n.toLocaleString('de')} T
 write('404.html', page({title: 'Umweg erkannt – Tafelrunde', desc: 'Diese Seite gibt es nicht.',
   body: '<section class="hero"><h1>Umweg erkannt.</h1><p>Diese Seite gibt es nicht. Aber die nächste Tafel wartet bestimmt.</p><a class="btn" href="/">Zur Startseite</a><a class="btn alt" href="/karte/?zufall=1">Überrasch mich</a></section>'}));
 // Sitemap (nur mit SITE_URL)
-if (SITE_URL) {
+if (SITE_URL && !NOINDEX) {   // Sitemap nur, wenn die Seite für Suchmaschinen freigegeben ist
   const urls = [['/', ''], ['/karte/', ''], ['/beitraege/', ''], ...posts.map(p => [`/beitraege/${p.slug}/`, p.meta.date || ''])];
   write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map(([u, d]) => `<url><loc>${SITE_URL}${u}</loc>${/^\d{4}-\d{2}-\d{2}$/.test(d) ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n') + '\n</urlset>\n');
-  if (!NOINDEX) writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+  writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`);
 }
 console.log(`Fertig: ${posts.length} Beitrag/Beiträge, ${n} Tafeln -> ${OUT}/`);
