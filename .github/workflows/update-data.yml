@@ -23,10 +23,64 @@ jobs:
           [ "$ok" = 1 ]
           osmium tags-filter germany.osm.pbf n/traffic_sign=DE:386.3 -o tafeln.osm.pbf --overwrite
           osmium export tafeln.osm.pbf -f geojson -u type_id -o tafeln.geojson --overwrite
-          mkdir -p data
-          jq -c '[.features[]|{i:((.id//0)|tostring|ltrimstr("n")|tonumber),y:.geometry.coordinates[1],x:.geometry.coordinates[0],n:(.properties.name // .properties["board:title"] // null),w:(.properties["subject:wikipedia"] // .properties.wikipedia // null),d:(.properties.description // null)}]' tafeln.geojson > data/tafeln.json
-          N=$(jq length data/tafeln.json); echo "Tafeln: $N"
-          [ "$N" -gt 0 ]
+      - name: Daten aufbereiten (Wikipedia über Wikidata auflösen)
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+          const gj = JSON.parse(fs.readFileSync('tafeln.geojson', 'utf8'));
+          const feats = gj.features.filter(f => f.geometry && f.geometry.type === 'Point');
+          const seen = new Set(), items = [], stat = {}, keys = {};
+          const inc = (o, k) => { o[k] = (o[k] || 0) + 1; };
+          for (const f of feats) {
+            const p = f.properties || {};
+            const id = Number(String(f.id ?? '').replace(/^n/, ''));
+            if (!id || seen.has(id)) continue; seen.add(id);
+            for (const k of Object.keys(p)) inc(keys, k);
+            let w = p['subject:wikipedia'] || p.wikipedia || null;
+            if (w) { w = String(w).trim(); if (!/^[a-z]{2,3}(-[a-z]+)?:/i.test(w)) { w = 'de:' + w; inc(stat, 'wikipedia ohne Sprachpräfix (de: ergänzt)'); } }
+            const qm = String(p['subject:wikidata'] || p.wikidata || '').match(/Q\d+/);
+            items.push({ i: id, y: f.geometry.coordinates[1], x: f.geometry.coordinates[0], n: p.name || p['board:title'] || null, w, q: qm ? qm[0] : null, d: p.description || null });
+          }
+          inc(stat, 'Tafeln gesamt'); stat['Tafeln gesamt'] = items.length;
+          stat['mit OSM-Wikipedia-Tag'] = items.filter(t => t.w).length;
+          stat['mit Wikidata-Nummer'] = items.filter(t => t.q).length;
+          stat['nur Wikidata (ohne Wikipedia-Tag)'] = items.filter(t => !t.w && t.q).length;
+
+          async function resolve() {
+            const need = [...new Set(items.filter(t => !t.w && t.q).map(t => t.q))];
+            const map = {};
+            for (let i = 0; i < need.length; i += 50) {
+              const ids = need.slice(i, i + 50).join('|');
+              for (let a = 0; a < 3; a++) {
+                try {
+                  const r = await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&props=sitelinks&sitefilter=dewiki|enwiki&format=json&ids=' + ids,
+                    { headers: { 'User-Agent': 'umwegig-datenabruf/1.0 (GitHub Actions)' } });
+                  const j = await r.json();
+                  for (const [q, e] of Object.entries(j.entities || {})) {
+                    const s = e.sitelinks || {};
+                    if (s.dewiki) map[q] = 'de:' + s.dewiki.title; else if (s.enwiki) map[q] = 'en:' + s.enwiki.title;
+                  }
+                  break;
+                } catch (e) { console.log('Wikidata-Abruf fehlgeschlagen (Versuch ' + (a + 1) + '):', e.message); await new Promise(r => setTimeout(r, 2000)); }
+              }
+              await new Promise(r => setTimeout(r, 300));
+            }
+            let n = 0;
+            for (const t of items) if (!t.w && t.q && map[t.q]) { t.w = map[t.q]; n++; }
+            stat['Artikel über Wikidata aufgelöst'] = n;
+          }
+          resolve().then(() => {
+            stat['mit Wikipedia-Link (Endergebnis)'] = items.filter(t => t.w).length;
+            stat['nur Wikidata-Link (ohne Artikel)'] = items.filter(t => !t.w && t.q).length;
+            stat['mit Namen'] = items.filter(t => t.n).length;
+            console.log('--- Auswertung ---'); for (const [k, v] of Object.entries(stat)) console.log(String(v).padStart(6), k);
+            console.log('--- Häufigste Tags an den Tafeln ---');
+            for (const [k, v] of Object.entries(keys).sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(String(v).padStart(6), k);
+            fs.mkdirSync('data', { recursive: true });
+            fs.writeFileSync('data/tafeln.json', JSON.stringify(items));
+            if (!items.length) process.exit(1);
+          });
+          EOF
       - name: Committen
         run: |
           git config user.name "github-actions"
