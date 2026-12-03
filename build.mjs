@@ -63,6 +63,8 @@ main{flex:1;width:100%;max-width:1000px;margin:0 auto;padding:32px 16px 48px}
 .btn{display:inline-block;margin:4px;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--p),var(--p2));box-shadow:0 8px 24px rgba(139,92,246,.4)}
 .btn.alt{background:transparent;border:1px solid rgba(167,139,250,.5);box-shadow:none;padding:9px 18px;font-size:.92rem;font-weight:600;color:var(--l)}
 .btn.big{padding:16px 40px;font-size:1.2rem;display:block;width:max-content;max-width:100%;margin:6px auto 14px}
+.btn .ic{vertical-align:-3px;margin-right:7px}
+.cnt{font-variant-numeric:tabular-nums}
 .cta2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;margin:8px 0}
 @media(max-width:720px){.split{grid-template-columns:1fr}}
@@ -174,15 +176,18 @@ write('beitraege/index.html', page({
   body: `<h1>Beiträge</h1><p>Geschichten und Hintergründe zu einzelnen Tafeln.</p><div class="grid">${posts.map(card).join('') || '<p>Noch keine Beiträge.</p>'}</div>`}));
 
 // Startseite
-let n = 0; try { n = JSON.parse(readFileSync('data/tafeln.json', 'utf8')).length; } catch {}
+let n = 0; try { n = JSON.parse(readFileSync('data/tafeln.json', 'utf8')).filter(t => t.n).length; } catch {}
+const IC = d => `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC_BOOK = IC('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6"/>');
+const IC_DICE = IC('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>');
 write('index.html', page({
   title: 'Tafelrunde – Touristische Unterrichtungstafeln in Deutschland',
   desc: 'Interaktive Karte der braunen touristischen Unterrichtungstafeln in Deutschland, mit Suche, Filter und Beiträgen.',
-  body: `<section class="hero"><h1>Die braunen Tafeln – auf einer Karte</h1>
-<p>Tafelrunde sammelt die touristischen Unterrichtungstafeln in Deutschland, zeigt, wo sie stehen, und erzählt, was dahintersteckt.</p>
+  body: `<section class="hero"><h1>${n ? `<span class="cnt" data-n="${n}">${n.toLocaleString('de')}</span> Gründe<br>für einen Umweg` : 'Gönn dir einen Umweg'}</h1>
+<p>Umwegig zeigt die braunen Hinweistafeln an Deutschlands Autobahnen, die auf Burgen, Städte und Landschaften neben der Strecke aufmerksam machen – und erzählt, was dahintersteckt.</p>
 <a class="btn big" href="/karte/">Zur Karte →</a>
-<div class="cta2"><a class="btn alt" href="/beitraege/">Beiträge lesen</a><a class="btn alt" href="/karte/?zufall=1">Überrasch mich</a></div>
-${n ? `<p style="margin:18px 0 0"><span class="stat">${n.toLocaleString('de')} Tafeln erfasst</span></p>` : ''}</section>
+<div class="cta2"><a class="btn alt" href="/beitraege/">${IC_BOOK}Beiträge lesen</a><a class="btn alt" href="/karte/?zufall=1">${IC_DICE}Überrasch mich</a></div>
+${n ? `<script>(function(){var e=document.querySelector('.cnt');if(!e||matchMedia('(prefers-reduced-motion:reduce)').matches)return;var n=+e.dataset.n,t0=performance.now(),D=1600;function f(t){var p=Math.min(1,(t-t0)/D),v=Math.round(n*(1-Math.pow(1-p,3)));e.textContent=v.toLocaleString('de');if(p<1)requestAnimationFrame(f)}e.textContent='0';requestAnimationFrame(f)})()</script>` : ''}</section>
 <h2>Was sind touristische Unterrichtungstafeln?</h2>
 <div class="split"><div>
 <p>Das sind die braunen Schilder am Rand der Autobahn, die auf Sehenswürdigkeiten, Städte, Landschaften und Regionen in der Umgebung hinweisen. In der Straßenverkehrs-Ordnung (StVO) heißen sie <strong>Zeichen 386.3</strong>, „Touristische Unterrichtungstafel“.</p>
