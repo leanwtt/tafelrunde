@@ -112,12 +112,18 @@ const icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[20,2
 const iconHP=L.divIcon({className:'',html:'<div class="pin hp"></div>',iconSize:[24,24],iconAnchor:[12,24],popupAnchor:[0,-24]});
 let all=[],onW=false,onB=false,posts={};
 const wikiUrl=w=>w&&w.includes(':')?`https://${w.split(':')[0]}.wikipedia.org/wiki/${encodeURIComponent(w.split(':').slice(1).join(':'))}`:null;
+function dist(a,b){const r=Math.PI/180,dx=(b.x-a.x)*r*Math.cos((a.y+b.y)/2*r),dy=(b.y-a.y)*r;return Math.sqrt(dx*dx+dy*dy)*6371}
+function gkey(e){return e.w?'w:'+e.w.toLowerCase().replace(/_/g,' '):(e.n?'n:'+e.n.trim().toLowerCase():null)}
+let groups={};
+function siblings(e){const k=gkey(e);return k?(groups[k]||[]).filter(o=>o.e.i!==e.i).sort((a,b)=>dist(e,a.e)-dist(e,b.e)):[]}
 function popup(e){
-  const wu=wikiUrl(e.w);
+  const wu=wikiUrl(e.w),sib=siblings(e);
+  const more=sib.length?`<div class="pf">Steht an ${sib.length+1} Orten: ${sib.slice(0,4).map(o=>`<a href="#" data-go="${o.e.i}">${Math.round(dist(e,o.e))} km</a>`).join(' · ')}${sib.length>4?' …':''}</div>`:'';
   return `<div class="pt">${esc(e.n||'Touristische Unterrichtungstafel')}</div>${e.d?`<div class="pd">${esc(e.d)}</div>`:''}
   <div class="pl">${posts[e.i]?`<a href="/beitraege/${esc(posts[e.i])}/">Beitrag lesen</a>`:''}${wu?`<a href="${esc(wu)}" target="_blank" rel="noopener">Wikipedia</a>`:''}${!wu&&e.q?`<a href="https://www.wikidata.org/wiki/${esc(e.q)}" target="_blank" rel="noopener">Wikidata</a>`:''}<a href="https://www.openstreetmap.org/node/${e.i}" target="_blank" rel="noopener">OpenStreetMap</a></div>
-  <div class="pf">Falsch oder veraltet? <a href="https://www.openstreetmap.org/edit?node=${e.i}" target="_blank" rel="noopener">In OpenStreetMap korrigieren</a></div>`;
+  <div class="pf">Falsch oder veraltet? <a href="https://www.openstreetmap.org/edit?node=${e.i}" target="_blank" rel="noopener">In OpenStreetMap korrigieren</a></div>${more}`;
 }
+document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('[data-go]');if(!a)return;ev.preventDefault();const o=all.find(x=>String(x.e.i)===a.dataset.go);if(o)go(o)});
 function go(o){
   $('res').style.display='none';
   if(!cl.hasLayer(o.m))cl.addLayer(o.m);
@@ -175,11 +181,12 @@ Promise.all([
   posts=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
   if(Object.keys(posts).length)$('fb').style.display='';
   all=a.filter(e=>e.n||posts[e.i]).map(e=>{
-    const m=L.marker([e.y,e.x],{icon:posts[e.i]?iconHP:icon}).bindPopup(popup(e),{maxWidth:280});
+    const m=L.marker([e.y,e.x],{icon:posts[e.i]?iconHP:icon}).bindPopup(()=>popup(e),{maxWidth:280});
     m.on('popupopen',()=>{cur=e.i;save()});
     m.on('popupclose',()=>{if(cur===e.i){cur=null;save()}});
     return {e,hay:[e.n,e.d,e.w].filter(Boolean).join(' ').toLowerCase(),m};
   });
+  groups={};all.forEach(o=>{const k=gkey(o.e);if(k)(groups[k]=groups[k]||[]).push(o)});
   const h=new URLSearchParams(location.hash.slice(1)),s=new URLSearchParams(location.search),f=h.get('f')||'';
   $('q').value=h.get('q')||'';
   onW=f.includes('w');onB=f.includes('b')&&Object.keys(posts).length>0;
