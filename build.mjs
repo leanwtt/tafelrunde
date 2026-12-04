@@ -160,9 +160,14 @@ for (const dir of dirs) {
 }
 posts.sort((a, b) => b.ts - a.ts);
 const osmMap = {};
+let tafelnAll = []; try { tafelnAll = JSON.parse(readFileSync('data/tafeln.json', 'utf8')); } catch {}
+const wkey = w => String(w || '').trim().replace(/_/g, ' ').toLowerCase();
+const idsOf = p => { const s = String(p.meta.osm || ''); const l = s.split(/[\s,;]+/).filter(x => /^\d+$/.test(x)); return l.length ? l : ((p.slug.match(/^(\d{5,})-/) || [])[1] ? [p.slug.match(/^(\d{5,})-/)[1]] : []); };
+// 1) ausdrücklich genannte IDs, 2) alle Tafeln mit gleichem Wikipedia-Verweis
+for (const p of posts) for (const id of idsOf(p)) osmMap[id] = p.slug;
+for (const p of posts) { const k = wkey(p.meta.wikipedia); if (!k) continue; for (const t of tafelnAll) if (wkey(t.w) === k && !osmMap[t.i]) osmMap[t.i] = p.slug; }
 for (const p of posts) {
-  const m = p.meta, osm = /^\d+$/.test(m.osm || '') ? m.osm : ((p.slug.match(/^(\d{5,})-/) || [])[1] || null), wu = wikiUrl(m.wikipedia);
-  if (osm) osmMap[osm] = p.slug;
+  const m = p.meta, osm = idsOf(p)[0] || null, wu = wikiUrl(m.wikipedia);
   const img = m.image ? `<figure><img src="${esc(safeUrl(m.image))}" alt="${esc(m.image_alt || m.title)}">${m.image_credit ? `<figcaption>${esc(m.image_credit)}</figcaption>` : ''}</figure>` : '';
   const info = (osm || wu) ? `<div class="info"><strong>Zu dieser Tafel</strong><p>${osm ? `<a class="btn" href="/karte/?tafel=${osm}">Auf der Karte zeigen</a>` : ''}${osm ? `<a class="btn alt" href="https://www.openstreetmap.org/node/${osm}" target="_blank" rel="noopener">OpenStreetMap</a>` : ''}${wu ? `<a class="btn alt" href="${esc(wu)}" target="_blank" rel="noopener">Wikipedia</a>` : ''}</p></div>` : '';
   write(`beitraege/${p.slug}/index.html`, page({
@@ -176,7 +181,7 @@ write('beitraege/index.html', page({
   body: `<h1>Beiträge</h1><p>Geschichten und Hintergründe zu einzelnen Tafeln.</p><div class="grid">${posts.map(card).join('') || '<p>Noch keine Beiträge.</p>'}</div>`}));
 
 // Startseite
-let n = 0; try { n = JSON.parse(readFileSync('data/tafeln.json', 'utf8')).filter(t => t.n).length; } catch {}
+const n = new Set(tafelnAll.filter(t => t.n).map(t => wkey(t.w) || String(t.n).trim().toLowerCase())).size;
 const IC = d => `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC_BOOK = IC('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6"/>');
 const IC_DICE = IC('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>');
